@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  composeSvg, defaults, normalizeHex, preferences, faceColors,
+  composeSvg, composeFrame, defaults, normalizeHex, preferences, faceColors,
+  contrastRatio, faceContrast, suggestFaceColor,
   shapes, textures, states, reactions, colors, solids, gradients, shapePath
 } from '../panel/scene.mjs';
 
@@ -177,6 +178,48 @@ test('eye and mouth colours can be customised independently', () => {
   // Invalid custom colours fall back to the automatic face.
   const fallback = composeSvg({ ...defaults, eyeColor: 'oops', mouthColor: 'zzz' });
   assert.equal(fallback, composeSvg(defaults));
+});
+
+test('six shapes including heart and star compose cleanly in every texture', () => {
+  assert.deepEqual(Object.keys(shapes), ['ball', 'cube', 'egg', 'blob', 'heart', 'star']);
+  for (const shape of Object.keys(shapes)) {
+    for (const texture of Object.keys(textures)) {
+      const svg = composeSvg({
+        ...defaults, shape, texture, eyeColor: '#FF00AA', mouthColor: '#00FF00'
+      }, { t: 0.5 });
+      assertNoDuplicateAttributes(svg);
+      assert.ok(svg.includes('id="bb-body"'));
+    }
+  }
+});
+
+test('contrast helpers warn and suggest readable face colours', () => {
+  assert.equal(contrastRatio('#FFFFFF', '#000000').toFixed(1), '21.0');
+  for (const color of ['#2F8BFF', '#B9E937', '#0D1828', '#FF4F9D', '#272C36']) {
+    const suggestion = suggestFaceColor(color);
+    assert.ok(contrastRatio(suggestion, color) >= 4.5, color + ' suggests ' + suggestion);
+  }
+  const low = faceContrast({ ...defaults, color: '#B9E937' });
+  assert.ok(low.eye < 2.5 && low.mouth < 2.5, 'white auto face on lime has little contrast');
+  assert.deepEqual(faceContrast(defaults), { eye: faceContrast(defaults).eye, mouth: faceContrast(defaults).eye });
+  assert.ok(['#1E2836', '#0B1524'].includes(suggestFaceColor('#2F8BFF')));
+});
+
+test('composeFrame returns the moving parts that composeSvg embeds', () => {
+  const settings = { ...defaults, shape: 'star', texture: 'plush', color: '#E77C99' };
+  const options = { t: 1.23, reaction: 'heart', p: 0.4 };
+  const frame = composeFrame(settings, options);
+  const svg = composeSvg(settings, options);
+  assert.ok(svg.includes('id="bb-body" transform="' + frame.transform + '"'));
+  assert.ok(svg.includes('<g id="bb-face">' + frame.face + '</g>'));
+  assert.ok(svg.includes('<g id="bb-overlay">' + frame.overlay + '</g>'));
+  assert.ok(svg.includes('id="bb-shadow" cx="512" cy="808" rx="' + frame.shadowRx + '" ry="' + frame.shadowRy + '"'));
+  assert.ok(svg.includes('id="bb-halo" cx="512" cy="' + frame.centerY + '"'));
+  assert.equal(frame.title, 'Bot Blob Estrela · Pelúcia — Coração');
+  const idle = composeFrame({ ...defaults, texture: 'flat' }, { t: 0.8 });
+  assert.doesNotMatch(composeSvg({ ...defaults, texture: 'flat' }, { t: 0.8 }), /id="bb-halo"/);
+  assert.equal(typeof idle.face, 'string');
+  assert.ok(idle.face.length > 20);
 });
 
 test('all presets compose cleanly in every texture, background and state', () => {

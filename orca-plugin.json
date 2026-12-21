@@ -2,8 +2,8 @@
   "manifestVersion": 2,
   "id": "bot-blobs",
   "name": "Bot Blobs",
-  "version": "0.4.0",
-  "description": "Avatares de bots em 5 texturas (Brilhante, Pelúcia feltrada, Vidro, Fosco e Massinha): 4 formas, cor livre do corpo, dos olhos e da boca, 6 estados animados, 5 reações e PNG em 512 ou 1024 px.",
+  "version": "0.5.0",
+  "description": "Avatares de bots em 5 texturas e 6 formas: estilos prontos, cor do corpo, dos olhos e da boca com aviso de contraste, 6 estados animados, 5 reações e exportação PNG ou SVG.",
   "author": {
     "name": "Guilherme Hirsch"
   },

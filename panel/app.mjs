@@ -1,11 +1,24 @@
 import {
   shapes, textures, states, reactions, reactionDurations, colors, solids, gradients,
-  defaults, preferences, normalizeHex, composeSvg, faceColors
+  defaults, preferences, normalizeHex, composeSvg, composeFrame, faceColors, faceContrast, suggestFaceColor
 } from './scene.mjs';
 
 const $ = id => document.getElementById(id);
 const STORAGE_KEY = 'orca-bot-blobs.preferences.v1';
+const CONTRAST_MIN = 2.5;
 const FACE_PRESETS = [['Branco', '#FFFFFF'], ['Creme', '#F7F1E6'], ['Tinta', '#1E2836'], ['Rosa', '#FF6FA5']];
+const STYLE_PRESETS = [
+  { id: 'azul', name: 'Azul Brilhante', patch: { shape: 'ball', texture: 'gloss', color: '#2F8BFF', eyeColor: 'auto', mouthColor: 'auto', background: 'nevoa', frame: 'rounded' } },
+  { id: 'rosa', name: 'Rosa Pelúcia', patch: { shape: 'blob', texture: 'plush', color: '#D95F84', eyeColor: 'auto', mouthColor: 'auto', background: 'noite', frame: 'rounded' } },
+  { id: 'verde', name: 'Verde Massinha', patch: { shape: 'egg', texture: 'clay', color: '#19A968', eyeColor: 'auto', mouthColor: 'auto', background: 'menta', frame: 'rounded' } },
+  { id: 'ciano', name: 'Vidro Ciano', patch: { shape: 'star', texture: 'glass', color: '#19C2FF', eyeColor: 'auto', mouthColor: 'auto', background: 'noite', frame: 'circle' } },
+  { id: 'coral', name: 'Coral Fosco', patch: { shape: 'heart', texture: 'flat', color: '#FF7A66', eyeColor: 'auto', mouthColor: 'auto', background: 'lilas', frame: 'rounded' } },
+  { id: 'roxo', name: 'Roxo Neon', patch: { shape: 'cube', texture: 'clay', color: '#7C5CFF', eyeColor: '#FFD166', mouthColor: '#FFD166', background: 'grafite', frame: 'rounded' } }
+];
+
+const PAUSE_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3.5" y="2.5" width="3" height="11" rx="1.2" fill="currentColor"/><rect x="9.5" y="2.5" width="3" height="11" rx="1.2" fill="currentColor"/></svg>';
+const PLAY_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 3.2v9.6a.8.8 0 0 0 1.23.67l7.2-4.8a.8.8 0 0 0 0-1.34l-7.2-4.8A.8.8 0 0 0 5 3.2Z" fill="currentColor"/></svg>';
+
 const status = $('status');
 const canSave = Boolean(window.orca?.files?.saveAs);
 
@@ -15,11 +28,12 @@ let playing = true;
 let raf = 0;
 let lastTs = 0;
 let reaction = null;
-let currentSvg = '';
-let tileSignature = '';
 let saving = false;
 let lastReaction = null;
 let lastRender = 0;
+let stageSignature = '';
+let stageEls = null;
+let tileSignature = '';
 
 function loadState() {
   let stored;
@@ -49,17 +63,41 @@ function frameOptions() {
   };
 }
 
+function staticSignature() {
+  return [state.shape, state.texture, state.color, state.eyeColor, state.mouthColor,
+    state.background, state.custom, state.frame, state.size].join('|');
+}
+
 function renderNow() {
+  const stage = $('stage');
   const opts = frameOptions();
-  const svg = composeSvg(state, { t: clock, ...opts });
-  if (svg !== currentSvg) {
-    currentSvg = svg;
-    $('stage').innerHTML = svg;
+  const signature = staticSignature();
+  if (signature !== stageSignature || !stageEls || !stageEls.body) {
+    stage.innerHTML = composeSvg(state, { t: clock, ...opts });
+    stageSignature = signature;
+    stageEls = {
+      body: stage.querySelector('#bb-body'),
+      face: stage.querySelector('#bb-face'),
+      overlay: stage.querySelector('#bb-overlay'),
+      shadow: stage.querySelector('#bb-shadow'),
+      halo: stage.querySelector('#bb-halo'),
+      title: stage.querySelector('title')
+    };
+  } else {
+    // Patch only the moving parts: the heavy defs, fur and fabric stay in the DOM.
+    const frame = composeFrame(state, { t: clock, ...opts });
+    stageEls.body.setAttribute('transform', frame.transform);
+    if (stageEls.face.innerHTML !== frame.face) stageEls.face.innerHTML = frame.face;
+    if (stageEls.overlay.innerHTML !== frame.overlay) stageEls.overlay.innerHTML = frame.overlay;
+    stageEls.shadow.setAttribute('rx', frame.shadowRx);
+    stageEls.shadow.setAttribute('ry', frame.shadowRy);
+    if (stageEls.halo) stageEls.halo.setAttribute('cy', frame.centerY);
+    if (stageEls.title && stageEls.title.textContent !== frame.title) stageEls.title.textContent = frame.title;
   }
   const label = 'Prévia animada do bot: ' + shapes[state.shape].name + ', textura ' +
     textures[state.texture] + ', ' + states[state.state] +
     (reaction ? ', reação ' + reactions[reaction.id] : '');
-  if ($('stage').getAttribute('aria-label') !== label) $('stage').setAttribute('aria-label', label);
+  if (stage.getAttribute('aria-label') !== label) stage.setAttribute('aria-label', label);
 }
 
 function schedule() {
@@ -73,16 +111,13 @@ function loop(now) {
   lastTs = now;
   clock += delta;
   if (reaction && clock - reaction.start >= reaction.duration) finishReaction();
-  // Textures add many SVG nodes; 30 fps keeps the live preview light.
+  // 30 fps keeps the live preview light on battery; patching only moves the face and body.
   if (now - lastRender >= 30) {
     lastRender = now;
     renderNow();
   }
   schedule();
 }
-
-const PAUSE_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>';
-const PLAY_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
 
 function setPlaying(next) {
   playing = next;
@@ -100,12 +135,16 @@ function setPlaying(next) {
   }
 }
 
-function finishReaction() {
+function cancelReactionUi() {
   reaction = null;
   for (const button of document.querySelectorAll('[data-reaction]')) {
     button.classList.remove('is-active');
     button.setAttribute('aria-pressed', 'false');
   }
+}
+
+function finishReaction() {
+  cancelReactionUi();
   syncUi();
 }
 
@@ -158,6 +197,16 @@ function renderTiles() {
   }
 }
 
+function updateSaveButtons() {
+  const disabled = !canSave || saving;
+  $('png').disabled = disabled;
+  $('svg').disabled = disabled;
+}
+
+function styleMatches(patch) {
+  return Object.keys(patch).every(key => state[key] === patch[key]);
+}
+
 function syncUi() {
   $('shape-label').textContent = shapes[state.shape].name;
   $('texture-name').textContent = textures[state.texture];
@@ -183,6 +232,10 @@ function syncUi() {
   for (const b of document.querySelectorAll('[data-frame]')) {
     b.setAttribute('aria-pressed', String(b.dataset.frame === state.frame));
   }
+  for (const b of document.querySelectorAll('[data-style]')) {
+    const style = STYLE_PRESETS.find(s => s.id === b.dataset.style);
+    b.setAttribute('aria-pressed', String(Boolean(style) && styleMatches(style.patch)));
+  }
   $('size').value = String(state.size);
   $('picker').value = state.color;
   if (document.activeElement !== $('hex')) {
@@ -196,9 +249,10 @@ function syncUi() {
     $('bg-error').textContent = '';
     $('bg-hex').setAttribute('aria-invalid', 'false');
   }
+
   const face = faceColors(state);
   const bothAuto = state.eyeColor === 'auto' && state.mouthColor === 'auto';
-  $('face-summary').textContent = bothAuto ? 'Automático' : 'Personalizado';
+  $('face-summary').textContent = bothAuto ? 'segue a textura' : 'personalizado';
   $('eye-auto').setAttribute('aria-pressed', String(state.eyeColor === 'auto'));
   $('mouth-auto').setAttribute('aria-pressed', String(state.mouthColor === 'auto'));
   for (const b of document.querySelectorAll('[data-face]')) {
@@ -218,26 +272,57 @@ function syncUi() {
     $('mouth-error').textContent = '';
     $('mouth-hex').setAttribute('aria-invalid', 'false');
   }
+  const contrast = faceContrast(state);
+  const lowEye = contrast.eye < CONTRAST_MIN;
+  const lowMouth = contrast.mouth < CONTRAST_MIN;
+  const warning = $('face-warning');
+  if (lowEye || lowMouth) {
+    const where = lowEye && lowMouth ? 'nos olhos e na boca' : lowEye ? 'nos olhos' : 'na boca';
+    $('face-warning-text').textContent = 'Pouco contraste ' + where + ' com o corpo';
+    $('face-fix').textContent = lowEye && lowMouth ? 'Sugerir cores' : 'Sugerir cor';
+    warning.hidden = false;
+  } else {
+    warning.hidden = true;
+  }
+
   $('stage').classList.toggle('circle', state.frame === 'circle');
   $('frame-hint').textContent = state.frame === 'circle'
     ? 'Salva uma imagem redonda, com cantos transparentes.'
     : 'Salva o quadrado inteiro; o Orca arredonda os cantos.';
-  $('png').disabled = !canSave || saving;
+  updateSaveButtons();
   renderTiles();
 }
 
 function choose(patch) {
-  if (Object.hasOwn(patch, 'state') && reaction) {
-    reaction = null;
-    for (const button of document.querySelectorAll('[data-reaction]')) {
-      button.classList.remove('is-active');
-      button.setAttribute('aria-pressed', 'false');
-    }
-  }
+  if (reaction) cancelReactionUi();
   state = { ...state, ...patch };
   persist();
+  if (canSave && status.textContent) status.textContent = '';
   syncUi();
   renderNow();
+}
+
+function applyStyle(id) {
+  const style = STYLE_PRESETS.find(s => s.id === id);
+  if (style) choose({ ...style.patch });
+}
+
+function buildStyles() {
+  for (const style of STYLE_PRESETS) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'style-card';
+    button.dataset.style = style.id;
+    button.title = style.name;
+    button.setAttribute('aria-pressed', 'false');
+    const svg = composeSvg({ ...defaults, ...style.patch }, { t: 0.4 });
+    const img = new Image();
+    img.alt = '';
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    button.append(img, document.createTextNode(style.name));
+    button.onclick = () => applyStyle(style.id);
+    $('styles').append(button);
+  }
 }
 
 function buildControls() {
@@ -254,18 +339,6 @@ function buildControls() {
     $('shapes').append(button);
   }
 
-  for (const [name, hex] of colors) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'swatch';
-    button.dataset.color = hex;
-    button.style.background = hex;
-    button.title = name;
-    button.setAttribute('aria-label', name);
-    button.onclick = () => choose({ color: hex });
-    $('colors').append(button);
-  }
-
   for (const [id, label] of Object.entries(textures)) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -279,6 +352,42 @@ function buildControls() {
     $('textures').append(button);
   }
 
+  for (const [name, hex] of colors) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'swatch';
+    button.dataset.color = hex;
+    button.style.background = hex;
+    button.title = name;
+    button.setAttribute('aria-label', name);
+    button.onclick = () => choose({ color: hex });
+    $('colors').append(button);
+  }
+
+  const swatches = [
+    ...Object.entries(solids).map(([id, [name, fill]]) => [id, name, fill]),
+    ...Object.entries(gradients).map(([id, [name, from, to]]) => [id, name, 'linear-gradient(135deg,' + from + ',' + to + ')'])
+  ];
+  for (const [id, name, fill] of swatches) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'swatch';
+    button.dataset.bg = id;
+    button.style.background = fill;
+    button.title = name;
+    button.setAttribute('aria-label', name);
+    button.onclick = () => choose({ background: id });
+    $('swatches').append(button);
+  }
+  const transparent = document.createElement('button');
+  transparent.type = 'button';
+  transparent.className = 'swatch checker';
+  transparent.dataset.bg = 'transparent';
+  transparent.title = 'Transparente';
+  transparent.setAttribute('aria-label', 'Transparente');
+  transparent.onclick = () => choose({ background: 'transparent' });
+  $('swatches').append(transparent);
+
   for (const [name, hex] of FACE_PRESETS) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -290,6 +399,72 @@ function buildControls() {
     button.onclick = () => choose({ eyeColor: hex, mouthColor: hex });
     $('face-presets').append(button);
   }
+
+  for (const [id, label] of Object.entries(states)) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.state = id;
+    button.textContent = label;
+    button.onclick = () => choose({ state: id });
+    $('states').append(button);
+  }
+
+  for (const [id, label] of Object.entries(reactions)) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'reaction';
+    button.dataset.reaction = id;
+    button.textContent = label;
+    button.setAttribute('aria-pressed', 'false');
+    button.onclick = () => triggerReaction(id);
+    $('reactions').append(button);
+  }
+
+  for (const button of document.querySelectorAll('[data-frame]')) {
+    button.onclick = () => choose({ frame: button.dataset.frame });
+  }
+  $('size').onchange = () => choose({ size: Number($('size').value) });
+  $('toggle-play').onclick = () => setPlaying(!playing);
+  $('stage').onclick = () => {
+    const ids = Object.keys(reactions).filter(id => id !== lastReaction);
+    triggerReaction(ids[Math.floor(Math.random() * ids.length)]);
+  };
+  $('reset').onclick = () => choose({ ...defaults });
+  $('shuffle').onclick = () => {
+    const candidates = STYLE_PRESETS.filter(style => !styleMatches(style.patch));
+    const pool = candidates.length ? candidates : STYLE_PRESETS;
+    applyStyle(pool[Math.floor(Math.random() * pool.length)].id);
+  };
+
+  $('picker').oninput = () => choose({ color: normalizeHex($('picker').value) ?? state.color });
+  $('hex').oninput = () => {
+    const valid = normalizeHex($('hex').value);
+    $('hex-error').textContent = valid ? '' : 'Digite uma cor hex de 3 ou 6 dígitos.';
+    $('hex').setAttribute('aria-invalid', String(!valid));
+    if (valid) choose({ color: valid });
+  };
+  $('hex').onblur = () => {
+    if (normalizeHex($('hex').value)) $('hex').value = state.color;
+    $('hex-error').textContent = '';
+    $('hex').setAttribute('aria-invalid', 'false');
+  };
+
+  $('bg-picker').oninput = () => {
+    const valid = normalizeHex($('bg-picker').value);
+    if (valid) choose({ background: 'custom', custom: valid });
+  };
+  $('bg-hex').oninput = () => {
+    const valid = normalizeHex($('bg-hex').value);
+    $('bg-error').textContent = valid ? '' : 'Digite uma cor hex de 3 ou 6 dígitos.';
+    $('bg-hex').setAttribute('aria-invalid', String(!valid));
+    if (valid) choose({ background: 'custom', custom: valid });
+  };
+  $('bg-hex').onblur = () => {
+    if (normalizeHex($('bg-hex').value)) $('bg-hex').value = state.custom;
+    $('bg-error').textContent = '';
+    $('bg-hex').setAttribute('aria-invalid', 'false');
+  };
+
   $('face-auto').onclick = () => choose({ eyeColor: 'auto', mouthColor: 'auto' });
   $('eye-auto').onclick = () => choose({ eyeColor: 'auto' });
   $('mouth-auto').onclick = () => choose({ mouthColor: 'auto' });
@@ -323,92 +498,17 @@ function buildControls() {
     $('mouth-error').textContent = '';
     $('mouth-hex').setAttribute('aria-invalid', 'false');
   };
-
-  for (const [id, label] of Object.entries(states)) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.dataset.state = id;
-    button.textContent = label;
-    button.onclick = () => choose({ state: id });
-    $('states').append(button);
-  }
-
-  for (const [id, label] of Object.entries(reactions)) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'reaction';
-    button.dataset.reaction = id;
-    button.textContent = label;
-    button.setAttribute('aria-pressed', 'false');
-    button.onclick = () => triggerReaction(id);
-    $('reactions').append(button);
-  }
-
-  const swatches = [
-    ...Object.entries(solids).map(([id, [name, fill]]) => [id, name, fill]),
-    ...Object.entries(gradients).map(([id, [name, from, to]]) => [id, name, 'linear-gradient(135deg,' + from + ',' + to + ')'])
-  ];
-  for (const [id, name, fill] of swatches) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'swatch';
-    button.dataset.bg = id;
-    button.style.background = fill;
-    button.title = name;
-    button.setAttribute('aria-label', name);
-    button.onclick = () => choose({ background: id });
-    $('swatches').append(button);
-  }
-  const transparent = document.createElement('button');
-  transparent.type = 'button';
-  transparent.className = 'swatch checker';
-  transparent.dataset.bg = 'transparent';
-  transparent.title = 'Transparente';
-  transparent.setAttribute('aria-label', 'Transparente');
-  transparent.onclick = () => choose({ background: 'transparent' });
-  $('swatches').append(transparent);
-
-  for (const button of document.querySelectorAll('[data-frame]')) {
-    button.onclick = () => choose({ frame: button.dataset.frame });
-  }
-
-  $('size').onchange = () => choose({ size: Number($('size').value) });
-  $('toggle-play').onclick = () => setPlaying(!playing);
-  $('stage').onclick = () => {
-    const ids = Object.keys(reactions).filter(id => id !== lastReaction);
-    triggerReaction(ids[Math.floor(Math.random() * ids.length)]);
-  };
-
-  $('picker').oninput = () => choose({ color: normalizeHex($('picker').value) ?? state.color });
-  $('hex').oninput = () => {
-    const valid = normalizeHex($('hex').value);
-    $('hex-error').textContent = valid ? '' : 'Digite uma cor hex de 3 ou 6 dígitos.';
-    $('hex').setAttribute('aria-invalid', String(!valid));
-    if (valid) choose({ color: valid });
-  };
-  $('hex').onblur = () => {
-    if (normalizeHex($('hex').value)) $('hex').value = state.color;
-    $('hex-error').textContent = '';
-    $('hex').setAttribute('aria-invalid', 'false');
-  };
-
-  $('bg-picker').oninput = () => {
-    const valid = normalizeHex($('bg-picker').value);
-    if (valid) choose({ background: 'custom', custom: valid });
-  };
-  $('bg-hex').oninput = () => {
-    const valid = normalizeHex($('bg-hex').value);
-    $('bg-error').textContent = valid ? '' : 'Digite uma cor hex de 3 ou 6 dígitos.';
-    $('bg-hex').setAttribute('aria-invalid', String(!valid));
-    if (valid) choose({ background: 'custom', custom: valid });
-  };
-  $('bg-hex').onblur = () => {
-    if (normalizeHex($('bg-hex').value)) $('bg-hex').value = state.custom;
-    $('bg-error').textContent = '';
-    $('bg-hex').setAttribute('aria-invalid', 'false');
+  $('face-fix').onclick = () => {
+    const contrast = faceContrast(state);
+    const suggestion = suggestFaceColor(state.color);
+    const patch = {};
+    if (contrast.eye < CONTRAST_MIN) patch.eyeColor = suggestion;
+    if (contrast.mouth < CONTRAST_MIN) patch.mouthColor = suggestion;
+    if (Object.keys(patch).length) choose(patch);
   };
 
   $('png').onclick = savePng;
+  $('svg').onclick = saveSvg;
 }
 
 async function rasterize(svg, size) {
@@ -432,30 +532,59 @@ async function rasterize(svg, size) {
   }
 }
 
+function exportName(extension) {
+  return 'bot-' + state.texture + '-' + state.shape + '-' + state.color.slice(1).toLowerCase() +
+    '-' + state.size + '.' + extension;
+}
+
+function setSaving(value) {
+  saving = value;
+  updateSaveButtons();
+}
+
 async function savePng() {
   if (!canSave || saving) return;
-  saving = true;
-  $('png').disabled = true;
-  $('status').textContent = '';
+  setSaving(true);
+  status.textContent = '';
   try {
     const opts = frameOptions();
     const svg = composeSvg(state, { t: clock, ...opts });
     const png = await rasterize(svg, state.size);
     const result = await window.orca.files.saveAs({
-      suggestedName: 'bot-' + state.texture + '-' + state.shape + '-' + state.color.slice(1).toLowerCase() + '-' + state.size + '.png',
+      suggestedName: exportName('png'),
       mimeType: 'image/png',
       data: png
     });
-    $('status').textContent = result.status === 'saved' ? 'PNG salvo.' : '';
+    status.textContent = result.status === 'saved' ? 'PNG salvo.' : '';
   } catch (error) {
-    $('status').textContent = 'Não foi possível salvar. ' + error.message;
+    status.textContent = 'Não foi possível salvar. ' + error.message;
   } finally {
-    saving = false;
-    $('png').disabled = !canSave;
+    setSaving(false);
+  }
+}
+
+async function saveSvg() {
+  if (!canSave || saving) return;
+  setSaving(true);
+  status.textContent = '';
+  try {
+    const opts = frameOptions();
+    const svg = composeSvg(state, { t: clock, ...opts });
+    const result = await window.orca.files.saveAs({
+      suggestedName: exportName('svg'),
+      mimeType: 'image/svg+xml',
+      data: svg
+    });
+    status.textContent = result.status === 'saved' ? 'SVG salvo.' : '';
+  } catch (error) {
+    status.textContent = 'Não foi possível salvar. ' + error.message;
+  } finally {
+    setSaving(false);
   }
 }
 
 function start() {
+  buildStyles();
   buildControls();
   if (!canSave) status.textContent = 'Salvar exige o Orca Desktop com frames isolados de plugin.';
   syncUi();

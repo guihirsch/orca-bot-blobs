@@ -10,7 +10,10 @@
 <body>
   <main>
     <header>
-      <h1>Bot Blobs</h1>
+      <div class="title-row">
+        <h1>Bot Blobs</h1>
+        <button id="reset" type="button" class="link-btn" title="Voltar aos ajustes padrão">Redefinir</button>
+      </div>
       <span id="current-color" class="mono"></span>
     </header>
 
@@ -24,10 +27,16 @@
           <span id="state-label">Parado</span>
         </div>
         <div class="caption-actions">
-          <button id="toggle-play" class="icon-btn" type="button" title="Pausar animação" aria-label="Pausar animação"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg></button>
-          <div class="segment" role="group" aria-label="Formato da imagem">
-            <button type="button" data-frame="rounded" title="Imagem quadrada" aria-label="Imagem quadrada">▢</button>
-            <button type="button" data-frame="circle" title="Imagem redonda" aria-label="Imagem redonda">○</button>
+          <button id="toggle-play" class="icon-btn" type="button" title="Pausar animação" aria-label="Pausar animação">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3.5" y="2.5" width="3" height="11" rx="1.2" fill="currentColor"/><rect x="9.5" y="2.5" width="3" height="11" rx="1.2" fill="currentColor"/></svg>
+          </button>
+          <div class="segment" role="group" aria-label="Formato do PNG">
+            <button type="button" data-frame="rounded" title="PNG quadrado" aria-label="PNG quadrado" aria-pressed="true">
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="2.8" y="2.8" width="10.4" height="10.4" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+            </button>
+            <button type="button" data-frame="circle" title="PNG redondo" aria-label="PNG redondo" aria-pressed="false">
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+            </button>
           </div>
         </div>
       </div>
@@ -35,8 +44,13 @@
     </section>
 
     <section>
+      <h2>Estilos <small><button type="button" id="shuffle" class="link-btn" title="Aplicar um estilo aleatório">Sortear</button></small></h2>
+      <div id="styles" class="style-strip" role="group" aria-label="Estilos prontos"></div>
+    </section>
+
+    <section>
       <h2>Forma</h2>
-      <div id="shapes" class="tiles tiles-4" role="group" aria-label="Formas"></div>
+      <div id="shapes" class="tiles tiles-6" role="group" aria-label="Formas"></div>
     </section>
 
     <section>
@@ -56,10 +70,10 @@
     </section>
 
     <section>
-      <h2>Rosto <small id="face-summary">Automático</small></h2>
+      <h2>Rosto <small id="face-summary">segue a textura</small></h2>
       <div class="face-presets">
         <div id="face-presets" class="swatches" role="group" aria-label="Cores prontas para olhos e boca"></div>
-        <button type="button" id="face-auto" class="link-btn">Automático</button>
+        <button type="button" id="face-auto" class="link-btn" title="Voltar olhos e boca ao automático">Automático</button>
       </div>
       <div class="face-row">
         <label for="eye-picker">Olhos</label>
@@ -75,6 +89,10 @@
         <input id="mouth-hex" aria-label="Código hex da cor da boca" maxlength="7" spellcheck="false" placeholder="#FFFFFF">
       </div>
       <p id="mouth-error" class="error" role="status"></p>
+      <div id="face-warning" class="warning" role="status" hidden>
+        <span id="face-warning-text"></span>
+        <button type="button" id="face-fix" class="mini-btn">Sugerir cor</button>
+      </div>
     </section>
 
     <section>
@@ -105,7 +123,10 @@
           <option value="1024">1024 px</option>
         </select>
       </h2>
-      <div class="actions"><button id="png" type="button" disabled>Salvar PNG</button></div>
+      <div class="actions">
+        <button id="png" type="button" disabled>Salvar PNG</button>
+        <button id="svg" type="button" class="secondary" disabled>Salvar SVG</button>
+      </div>
       <p class="hint" id="frame-hint"></p>
       <p id="status" class="status" role="status"></p>
     </section>
@@ -113,7 +134,7 @@
     <details>
       <summary>Como usar no bot</summary>
       <p>Salve o PNG em 512 px e envie a imagem nas configurações do bot (seletor de foto). O Orca não deixa o plugin trocar o avatar sozinho.</p>
-      <p>A animação existe só na prévia: o PNG guarda o quadro visível na hora do clique. Para uma pose específica, pause no estado ou na reação desejada e então salve.</p>
+      <p>A animação existe só na prévia: o PNG guarda o quadro visível na hora do clique. Para uma pose específica, pause no estado ou na reação desejada e então salve. O SVG guarda o mesmo quadro em vetor, para outros tamanhos ou edição.</p>
     </details>
   </main>
 </body>
