@@ -5,7 +5,7 @@ Plugin local do Orca para criar avatares de bots no estilo do Bot Inok: blobs 3D
 ## O que faz
 
 - **4 formas:** Bola, Cubo, Ovo e Ameba.
-- **5 texturas:** Brilhante (gel glossy), Pelúcia (feltro/fofo com fios, grão de tecido e olhos escuros afundados, no espírito do material fluffy do Open Bot Avatar), Vidro (translúcido com reflexos e aro grosso), Fosco (chapado, como o flat do Open Bot Avatar) e Massinha (argila fosca com grão fino). Inspiração de materiais: [Open Bot Avatar](https://github.com/DominikScholz/open-bot-avatar) (MIT), com implementação própria em SVG.
+- **5 texturas:** Brilhante (gel glossy), **Pelúcia** (lã feltrada à agulha: fios encaracolados densos em três escalas, silhueta levemente irregular, halo de fios soltos nas bordas, sombreamento fosco e olhos de feltro costurados — creme nos corpos coloridos, escuros nos muito claros), Vidro (translúcido com reflexos e aro grosso), Fosco (chapado) e Massinha (argila fosca com grão fino). As texturas Fosco, Pelúcia e Vidro são inspiradas nos materiais do Open Bot Avatar (MIT); a Pelúcia segue o visual felpudo/needle-felted dos personagens do OpenBot ([openbot.run](https://openbot.run/pt)). Implementação própria em SVG.
 - **Cor livre:** 8 cores prontas, seletor de cor e campo hex (aceita 3 ou 6 dígitos).
 - **6 estados animados:** Parado (pisca), Ouvindo (ondas), Pensando (bolinhas), Falando (boca mexe), Buscando (olhos varrem e arco gira), Dormindo (olhos fechados e Zzz).
 - **5 reações:** Coração, Riso, Uau, Festa e Tontura. Clique no bot da prévia para sortear uma.

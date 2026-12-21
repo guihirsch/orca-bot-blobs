@@ -129,10 +129,14 @@ test('every texture renders a distinct finish and rejects unknown textures', () 
     assertNoDuplicateAttributes(rendered[texture]);
   }
   assert.equal(new Set(Object.values(rendered)).size, Object.keys(textures).length);
-  assert.ok(rendered.plush.includes('plushGrain'));
-  const furPaths = (rendered.plush.match(/stroke-width="[0-9.]+" stroke-linecap="round"/g) || []).length;
-  assert.ok(furPaths > 200, 'plush should carry fur strands');
-  assert.ok(rendered.plush.includes('stroke="#1E2836"'), 'plush uses the dark recessed face');
+  for (const pattern of ['plushCurlsFine', 'plushCurlsMedium', 'plushCurlsMacro']) {
+    assert.ok(rendered.plush.includes(pattern), 'plush should carry ' + pattern);
+  }
+  const woolPaths = (rendered.plush.match(/stroke-linecap="round" opacity="/g) || []).length;
+  assert.ok(woolPaths > 300, 'plush should carry wispy wool fibres');
+  assert.ok(rendered.plush.includes('fill="#F7F1E6"'), 'colourful plush bodies use cream felt eyes');
+  assert.ok(composeSvg({ ...defaults, texture: 'plush', color: '#B9E937' }).includes('fill="#1E2836"'),
+    'very light plush bodies use dark ink eyes');
   assert.ok(rendered.glass.includes('stop-opacity="0.72"'));
   assert.ok(rendered.glass.includes('stroke-width="34"'));
   assert.doesNotMatch(rendered.flat, /id="halo"/);
