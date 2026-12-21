@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   composeSvg, defaults, normalizeHex, preferences,
-  shapes, states, reactions, colors, solids, gradients, shapePath
+  shapes, textures, states, reactions, colors, solids, gradients, shapePath
 } from '../panel/scene.mjs';
 
 function assertNoDuplicateAttributes(svg) {
@@ -24,14 +24,15 @@ test('hex accepts short and long forms and rejects malformed input', () => {
 });
 
 test('preferences recover defaults from bad or partial records', () => {
-  for (const raw of [null, 'not json', '[]', '42', '{"shape":"nope","background":"constructor","size":4096,"state":"x"}']) {
+  for (const raw of [null, 'not json', '[]', '42', '{"shape":"nope","texture":"veludo","background":"constructor","size":4096,"state":"x"}']) {
     assert.deepEqual(preferences(raw), defaults);
   }
-  const restored = preferences('{"shape":"blob","color":"abc","background":"custom","custom":"0f0","frame":"circle","size":1024,"state":"sleeping"}');
+  const restored = preferences('{"shape":"blob","texture":"plush","color":"abc","background":"custom","custom":"0f0","frame":"circle","size":1024,"state":"sleeping"}');
   assert.deepEqual(restored, {
-    shape: 'blob', color: '#AABBCC', background: 'custom', custom: '#00FF00',
+    shape: 'blob', texture: 'plush', color: '#AABBCC', background: 'custom', custom: '#00FF00',
     frame: 'circle', size: 1024, state: 'sleeping'
   });
+  assert.equal(preferences('{"shape":"blob"}').texture, 'gloss');
 });
 
 test('every shape produces a distinct SVG and rejects unknown shapes', () => {
@@ -121,11 +122,32 @@ test('title escapes XML and animation inputs are deterministic', () => {
   assertNoDuplicateAttributes(composeSvg({ ...defaults, state: 'thinking' }, { t: 2.2 }));
 });
 
-test('all presets compose cleanly in both frames and sizes', () => {
-  for (const background of [...Object.keys(solids), ...Object.keys(gradients), 'transparent']) {
-    for (const state of Object.keys(states)) {
-      const svg = composeSvg({ ...defaults, background, state }, { t: 0.7 });
-      assertNoDuplicateAttributes(svg);
+test('every texture renders a distinct finish and rejects unknown textures', () => {
+  const rendered = {};
+  for (const texture of Object.keys(textures)) {
+    rendered[texture] = composeSvg({ ...defaults, texture }, { t: 0.5 });
+    assertNoDuplicateAttributes(rendered[texture]);
+  }
+  assert.equal(new Set(Object.values(rendered)).size, Object.keys(textures).length);
+  assert.ok(rendered.plush.includes('plushGrain'));
+  const furPaths = (rendered.plush.match(/stroke-width="[0-9.]+" stroke-linecap="round"/g) || []).length;
+  assert.ok(furPaths > 200, 'plush should carry fur strands');
+  assert.ok(rendered.plush.includes('stroke="#1E2836"'), 'plush uses the dark recessed face');
+  assert.ok(rendered.glass.includes('stop-opacity="0.72"'));
+  assert.ok(rendered.glass.includes('stroke-width="34"'));
+  assert.doesNotMatch(rendered.flat, /id="halo"/);
+  assert.ok(rendered.clay.includes('clayGrain'));
+  assert.ok(rendered.gloss.includes('url(#gloss)'));
+  assert.throws(() => composeSvg({ ...defaults, texture: 'veludo' }));
+});
+
+test('all presets compose cleanly in every texture, background and state', () => {
+  for (const texture of Object.keys(textures)) {
+    for (const background of [...Object.keys(solids), ...Object.keys(gradients), 'transparent']) {
+      for (const state of Object.keys(states)) {
+        const svg = composeSvg({ ...defaults, texture, background, state }, { t: 0.7 });
+        assertNoDuplicateAttributes(svg);
+      }
     }
   }
 });

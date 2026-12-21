@@ -65,11 +65,15 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .segment [aria-pressed=true], .chips [aria-pressed=true] { background: var(--ink); color: var(--page); border-color: var(--ink); }
 .stage-hint { margin: 0; padding: 0 12px 9px; color: var(--muted); font-size: 11.5px; }
 
-#shapes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; padding: 3px; }
+.tiles { display: grid; gap: 5px; padding: 3px; }
+.tiles-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .tile { display: grid; grid-template-rows: 48px auto; justify-items: center; align-items: center; gap: 1px;
   padding: 5px 2px 4px; min-width: 0; background: var(--quiet); font-size: 11.5px; line-height: 1.15; }
 .tile img { max-width: 100%; height: 48px; width: 48px; }
 .tile[aria-pressed=true] { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tiles-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.tiles-5 .tile { grid-template-rows: 44px auto; font-size: 10.5px; }
+.tiles-5 .tile img { height: 44px; width: 44px; }
 
 .swatches { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 3px; }
 .swatch { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); }

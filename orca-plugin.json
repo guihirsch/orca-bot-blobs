@@ -2,8 +2,8 @@
   "manifestVersion": 2,
   "id": "bot-blobs",
   "name": "Bot Blobs",
-  "version": "0.1.0",
-  "description": "Avatares de bots 3D brilhantes: 4 formas, cor livre, 6 estados animados, 5 reações e PNG em 512 ou 1024 px.",
+  "version": "0.2.0",
+  "description": "Avatares de bots em 5 texturas (Brilhante, Pelúcia, Vidro, Fosco e Massinha): 4 formas, cor livre, 6 estados animados, 5 reações e PNG em 512 ou 1024 px.",
   "author": {
     "name": "Guilherme Hirsch"
   },

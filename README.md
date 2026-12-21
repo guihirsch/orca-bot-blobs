@@ -5,12 +5,13 @@ Plugin local do Orca para criar avatares de bots no estilo do Bot Inok: blobs 3D
 ## O que faz
 
 - **4 formas:** Bola, Cubo, Ovo e Ameba.
+- **5 texturas:** Brilhante (gel glossy), Pelúcia (feltro/fofo com fios, grão de tecido e olhos escuros afundados, no espírito do material fluffy do Open Bot Avatar), Vidro (translúcido com reflexos e aro grosso), Fosco (chapado, como o flat do Open Bot Avatar) e Massinha (argila fosca com grão fino). Inspiração de materiais: [Open Bot Avatar](https://github.com/DominikScholz/open-bot-avatar) (MIT), com implementação própria em SVG.
 - **Cor livre:** 8 cores prontas, seletor de cor e campo hex (aceita 3 ou 6 dígitos).
 - **6 estados animados:** Parado (pisca), Ouvindo (ondas), Pensando (bolinhas), Falando (boca mexe), Buscando (olhos varrem e arco gira), Dormindo (olhos fechados e Zzz).
 - **5 reações:** Coração, Riso, Uau, Festa e Tontura. Clique no bot da prévia para sortear uma.
 - **Fundo:** 6 sólidos, 3 gradientes, cor personalizada e transparente.
 - **Exportação:** PNG em 512 px ou 1024 px, quadrado inteiro ou círculo com cantos transparentes. O arquivo guarda o quadro visível na hora do clique; pause para escolher uma pose específica.
-- **Ajustes lembrados:** forma, cor, fundo, formato, tamanho e estado ficam salvos no armazenamento local do painel.
+- **Ajustes lembrados:** forma, textura, cor, fundo, formato, tamanho e estado ficam salvos no armazenamento local do painel.
 
 O plugin não pede nenhuma capability do Orca: usa só o painel isolado (`sandboxed-ui`) e o diálogo `orca.files.saveAs` para salvar o PNG.
 
@@ -26,7 +27,7 @@ Se pedir aprovação, rode de novo com o `--approve <fingerprint>` que o comando
 
 ## Usar como foto do bot
 
-1. Escolha forma, cor, estado, reação e formato.
+1. Escolha forma, textura, cor, estado, reação e formato.
 2. Salve o PNG em **512 px**.
 3. Abra as configurações do bot e envie o PNG no seletor de foto. O Orca ainda não expõe API de plugin para trocar o avatar diretamente.
 

@@ -1,5 +1,5 @@
 import {
-  shapes, states, reactions, reactionDurations, colors, solids, gradients,
+  shapes, textures, states, reactions, reactionDurations, colors, solids, gradients,
   defaults, preferences, normalizeHex, composeSvg
 } from './scene.mjs';
 
@@ -18,6 +18,7 @@ let currentSvg = '';
 let tileSignature = '';
 let saving = false;
 let lastReaction = null;
+let lastRender = 0;
 
 function loadState() {
   let stored;
@@ -54,7 +55,8 @@ function renderNow() {
     currentSvg = svg;
     $('stage').innerHTML = svg;
   }
-  const label = 'Prévia animada do bot: ' + shapes[state.shape].name + ', ' + states[state.state] +
+  const label = 'Prévia animada do bot: ' + shapes[state.shape].name + ', textura ' +
+    textures[state.texture] + ', ' + states[state.state] +
     (reaction ? ', reação ' + reactions[reaction.id] : '');
   if ($('stage').getAttribute('aria-label') !== label) $('stage').setAttribute('aria-label', label);
 }
@@ -70,7 +72,11 @@ function loop(now) {
   lastTs = now;
   clock += delta;
   if (reaction && clock - reaction.start >= reaction.duration) finishReaction();
-  renderNow();
+  // Textures add many SVG nodes; 30 fps keeps the live preview light.
+  if (now - lastRender >= 30) {
+    lastRender = now;
+    renderNow();
+  }
   schedule();
 }
 
@@ -118,14 +124,26 @@ function triggerReaction(id) {
 }
 
 function renderTiles() {
-  const signature = state.color;
+  const signature = [state.color, state.texture, state.shape].join('|');
   if (signature === tileSignature) return;
   tileSignature = signature;
   for (const button of document.querySelectorAll('[data-shape]')) {
-    const shape = button.dataset.shape;
     const svg = composeSvg({
       ...defaults,
-      shape,
+      shape: button.dataset.shape,
+      texture: state.texture,
+      color: state.color,
+      background: 'transparent',
+      frame: 'rounded',
+      state: 'idle'
+    }, { t: 0.4 });
+    button.querySelector('img').src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+  for (const button of document.querySelectorAll('[data-texture]')) {
+    const svg = composeSvg({
+      ...defaults,
+      shape: state.shape,
+      texture: button.dataset.texture,
       color: state.color,
       background: 'transparent',
       frame: 'rounded',
@@ -137,12 +155,16 @@ function renderTiles() {
 
 function syncUi() {
   $('shape-label').textContent = shapes[state.shape].name;
+  $('texture-name').textContent = textures[state.texture];
   $('state-label').textContent = states[state.state] + (reaction ? ' · ' + reactions[reaction.id] : '');
   $('color-hex').textContent = state.color;
   $('current-color').textContent = state.color;
   $('background-name').textContent = backgroundLabel(state.background);
   for (const b of document.querySelectorAll('[data-shape]')) {
     b.setAttribute('aria-pressed', String(b.dataset.shape === state.shape));
+  }
+  for (const b of document.querySelectorAll('[data-texture]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.texture === state.texture));
   }
   for (const b of document.querySelectorAll('[data-color]')) {
     b.setAttribute('aria-pressed', String(b.dataset.color === state.color));
@@ -215,6 +237,19 @@ function buildControls() {
     button.setAttribute('aria-label', name);
     button.onclick = () => choose({ color: hex });
     $('colors').append(button);
+  }
+
+  for (const [id, label] of Object.entries(textures)) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'tile';
+    button.dataset.texture = id;
+    button.title = label;
+    const img = new Image();
+    img.alt = '';
+    button.append(img, document.createTextNode(label));
+    button.onclick = () => choose({ texture: id });
+    $('textures').append(button);
   }
 
   for (const [id, label] of Object.entries(states)) {
@@ -335,7 +370,7 @@ async function savePng() {
     const svg = composeSvg(state, { t: clock, ...opts });
     const png = await rasterize(svg, state.size);
     const result = await window.orca.files.saveAs({
-      suggestedName: 'bot-' + state.shape + '-' + state.color.slice(1).toLowerCase() + '-' + state.size + '.png',
+      suggestedName: 'bot-' + state.texture + '-' + state.shape + '-' + state.color.slice(1).toLowerCase() + '-' + state.size + '.png',
       mimeType: 'image/png',
       data: png
     });
