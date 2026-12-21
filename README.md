@@ -1,6 +1,18 @@
 # Bot Blobs
 
-Plugin local do Orca para criar avatares de bots no estilo do Bot Inok: blobs 3D brilhantes, animados e expressivos. A arte é vetorial e gerada por código neste plugin (sem arquivos do Bot Inok, que é um produto pago de Alan, [@alanomrv](https://x.com/alanomrv)).
+Plugin do Orca para criar avatares de bots no estilo do Bot Inok: blobs 3D brilhantes, animados e expressivos. A arte é vetorial e gerada por código neste plugin (sem arquivos do Bot Inok, que é um produto pago de Alan, [@alanomrv](https://x.com/alanomrv)).
+
+![Capa do Bot Blobs](docs/listing/cover.webp)
+
+## Instalar do GitHub
+
+Requer Orca Desktop 1.4.246 ou mais recente, com plugins ligados em **Configurações → Plugins**.
+
+```sh
+orca plugin install guihirsch/orca-bot-blobs --json
+```
+
+O Orca mostra o repositório, o autor e o acesso pedido (só um painel isolado, sem capabilities). Rode de novo com o `--approve <fingerprint>` devolvido pelo comando. Depois abra o painel **Bot Blobs** na barra lateral direita.
 
 ## O que faz
 
@@ -20,8 +32,6 @@ Plugin local do Orca para criar avatares de bots no estilo do Bot Inok: blobs 3D
 O plugin não pede nenhuma capability do Orca: usa só o painel isolado (`sandboxed-ui`) e o diálogo `orca.files.saveAs` para salvar o PNG.
 
 ## Instalar para desenvolvimento
-
-Requer Orca Desktop 1.4.246 ou mais recente, com plugins ligados em **Configurações → Plugins**.
 
 ```sh
 orca plugin dev load ~/Documentos/GitHub/bot-blobs --json

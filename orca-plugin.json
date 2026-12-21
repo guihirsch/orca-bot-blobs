@@ -2,13 +2,20 @@
   "manifestVersion": 2,
   "id": "bot-blobs",
   "name": "Bot Blobs",
-  "version": "0.5.1",
+  "version": "1.0.0",
   "description": "Avatares de bots em 5 texturas e 6 formas: estilos prontos, cor do corpo, dos olhos e da boca com aviso de contraste, 6 estados animados, 5 reações e exportação PNG ou SVG.",
   "author": {
-    "name": "Guilherme Hirsch"
+    "name": "Guilherme Hirsch",
+    "url": "https://github.com/guihirsch"
   },
+  "repository": "https://github.com/guihirsch/orca-bot-blobs",
   "license": "MIT",
+  "homepage": "https://github.com/guihirsch/orca-bot-blobs#readme",
   "icon": "assets/icon.png",
+  "cover": {
+    "path": "docs/listing/cover.webp",
+    "alt": "Bot Blobs: seis avatares em formas e texturas diferentes ao lado do título Bot Blobs."
+  },
   "engines": {
     "orca": ">=1.4.246"
   },
