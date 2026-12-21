@@ -71,6 +71,8 @@ export const defaults = Object.freeze({
   shape: 'ball',
   texture: 'gloss',
   color: '#2F8BFF',
+  eyeColor: 'auto',
+  mouthColor: 'auto',
   background: 'nevoa',
   custom: '#B3DBF4',
   frame: 'rounded',
@@ -224,6 +226,8 @@ export function preferences(raw) {
     shape: Object.hasOwn(shapes, v.shape) ? v.shape : defaults.shape,
     texture: Object.hasOwn(textures, v.texture) ? v.texture : defaults.texture,
     color: normalizeHex(v.color) ?? defaults.color,
+    eyeColor: normalizeHex(v.eyeColor) ?? defaults.eyeColor,
+    mouthColor: normalizeHex(v.mouthColor) ?? defaults.mouthColor,
     background: backgrounds.includes(v.background) ? v.background : defaults.background,
     custom: normalizeHex(v.custom) ?? defaults.custom,
     frame: v.frame === 'circle' ? 'circle' : defaults.frame,
@@ -802,6 +806,24 @@ function stateOverlay(state, t, accent, bob) {
   return '';
 }
 
+function autoFaceHex(texture, base) {
+  const lum = luminance(base);
+  if (texture === 'gloss' || texture === 'clay') return '#FFFFFF';
+  if (texture === 'plush') return lum <= 0.7 ? CREAM_INK : INK;
+  if (texture === 'glass') return lum < 0.28 ? '#EAF6FF' : '#152232';
+  return lum < 0.28 ? CREAM_INK : INK;
+}
+
+export function faceColors(settings) {
+  const texture = settings && Object.hasOwn(textures, settings.texture) ? settings.texture : defaults.texture;
+  const base = normalizeHex(settings?.color) ?? defaults.color;
+  const auto = autoFaceHex(texture, base);
+  return {
+    eye: normalizeHex(settings?.eyeColor) ?? auto,
+    mouth: normalizeHex(settings?.mouthColor) ?? auto
+  };
+}
+
 export function composeSvg(settings, options = {}) {
   if (!settings || typeof settings !== 'object') throw new Error('Invalid settings');
   const { shape, color, background, frame = 'rounded', size = 512, state } = settings;
@@ -828,25 +850,27 @@ export function composeSvg(settings, options = {}) {
   const accent = bg.dark ? lighten(base, 0.8) : darken(base, 0.3);
   const darkBody = luminance(base) < 0.28;
 
-  let faceStyle;
-  if (texture === 'gloss' || texture === 'clay') {
-    faceStyle = { fill: 'url(#eyeFill)', stroke: '#FFFFFF', socket: null };
-  } else if (texture === 'plush') {
-    // Heathered wool: colourful bodies get cream felt eyes (like the OpenBot plushies),
-    // very light bodies switch to dark ink so the face still reads.
-    const useCream = luminance(base) <= 0.7;
-    const ink = useCream ? CREAM_INK : INK;
-    faceStyle = {
-      fill: ink, stroke: ink, socket: darken(base, 0.55), yarn: true,
-      yarnStitch: useCream ? darken(CREAM_INK, 0.24) : lighten(INK, 0.28)
+  const autoHex = autoFaceHex(texture, base);
+  const customEye = normalizeHex(settings.eyeColor);
+  const customMouth = normalizeHex(settings.mouthColor);
+  const eyeHex = customEye ?? autoHex;
+  const mouthHex = customMouth ?? autoHex;
+  const styleFor = (hex, custom, isEye) => {
+    // Glossy and clay bodies keep the soft white gradient when the colour is automatic.
+    if (!custom && (texture === 'gloss' || texture === 'clay')) {
+      return { fill: 'url(#eyeFill)', stroke: '#FFFFFF', socket: null };
+    }
+    const darkInk = luminance(hex) < 0.55;
+    return {
+      fill: hex,
+      stroke: hex,
+      socket: texture === 'plush' ? darken(base, 0.55) : null,
+      yarn: isEye && texture === 'plush',
+      yarnStitch: darkInk ? lighten(hex, 0.28) : darken(hex, 0.24)
     };
-  } else if (texture === 'glass') {
-    const ink = darkBody ? '#EAF6FF' : '#152232';
-    faceStyle = { fill: ink, stroke: ink, socket: null };
-  } else {
-    const ink = darkBody ? CREAM_INK : INK;
-    faceStyle = { fill: ink, stroke: ink, socket: null };
-  }
+  };
+  const fEye = styleFor(eyeHex, Boolean(customEye), true);
+  const fMouth = styleFor(mouthHex, Boolean(customMouth), false);
 
   let bob = 0;
   let tilt = 0;
@@ -897,20 +921,21 @@ export function composeSvg(settings, options = {}) {
     tilt += Math.sin(p * Math.PI * 5) * 10;
   }
 
-  const f = faceStyle;
+  const f = fEye;
+  const fm = fMouth;
   let face = '';
   if (reaction === 'heart') {
     const s = 1.25 + 0.1 * Math.sin(p * Math.PI);
     face = '<g transform="translate(' + EYE_L + ' ' + (EYE_Y + 2) + ') scale(' + fmt(s) + ')"><path d="' + HEART + '" fill="' + f.fill + '"/></g>' +
       '<g transform="translate(' + EYE_R + ' ' + (EYE_Y + 2) + ') scale(' + fmt(s) + ')"><path d="' + HEART + '" fill="' + f.fill + '"/></g>' +
-      smile(0, 28, 30, f);
+      smile(0, 28, 30, fm);
   } else if (reaction === 'laugh') {
-    face = eyesHappy(4, f) + openMouth(0, 40, 62, f);
+    face = eyesHappy(4, f) + openMouth(0, 40, 62, fm);
   } else if (reaction === 'wow') {
     face = eyesOpen(0, -6, 40, 47, f) +
-      '<ellipse cx="0" cy="' + MOUTH_Y + '" rx="20" ry="27" fill="' + f.fill + '"/>';
+      '<ellipse cx="0" cy="' + MOUTH_Y + '" rx="20" ry="27" fill="' + fm.fill + '"/>';
   } else if (reaction === 'party') {
-    face = eyesHappy(4, f) + openMouth(0, 40, 56, f);
+    face = eyesHappy(4, f) + openMouth(0, 40, 56, fm);
   } else if (reaction === 'dizzy') {
     const spinA = (t * 300 + p * 900) % 360;
     const spinB = 360 - ((t * 300 + p * 900) % 360);
@@ -919,27 +944,27 @@ export function composeSvg(settings, options = {}) {
     const right = '<g transform="translate(' + EYE_R + ' ' + EYE_Y + ') rotate(' + fmt(spinB) + ')">' + spiral + '</g>';
     face = left + right +
       '<path d="M -24 ' + MOUTH_Y + ' Q -12 ' + (MOUTH_Y - 12) + ' 0 ' + MOUTH_Y +
-      ' Q 12 ' + (MOUTH_Y + 12) + ' 24 ' + MOUTH_Y + '" ' + strokeAttrs(f) + '/>';
+      ' Q 12 ' + (MOUTH_Y + 12) + ' 24 ' + MOUTH_Y + '" ' + strokeAttrs(fm) + '/>';
   } else if (state === 'idle') {
-    face = eyesOpen(0, 0, 32, blinkAt(t) ? 8 : 48, f) + smile(0, 26, 24, f);
+    face = eyesOpen(0, 0, 32, blinkAt(t) ? 8 : 48, f) + smile(0, 26, 24, fm);
   } else if (state === 'listening') {
-    face = eyesOpen(0, -2, 34, 51, f) + smile(0, 23, 20, f);
+    face = eyesOpen(0, -2, 34, 51, f) + smile(0, 23, 20, fm);
   } else if (state === 'thinking') {
     face = eyesOpen(14, -16, 32, 42, f) +
       '<path d="M 2 ' + (MOUTH_Y - 2) + ' Q 18 ' + (MOUTH_Y + 10) + ' 36 ' + (MOUTH_Y - 4) + '" ' +
-      strokeAttrs(f) + '/>';
+      strokeAttrs(fm) + '/>';
   } else if (state === 'talking') {
     const open = 10 + 22 * Math.pow(Math.abs(Math.sin(t * TAU * 2.6)), 0.8);
     face = eyesOpen(0, 0, 32, 48, f) +
-      '<ellipse cx="0" cy="' + (MOUTH_Y - 4) + '" rx="23" ry="' + fmt(open) + '" fill="' + f.fill + '"/>';
+      '<ellipse cx="0" cy="' + (MOUTH_Y - 4) + '" rx="23" ry="' + fmt(open) + '" fill="' + fm.fill + '"/>';
   } else if (state === 'searching') {
     const dx = Math.sin(t * 2.3) * 20;
     face = eyesOpen(dx, 0, 32, 38, f) +
       '<path d="M -16 ' + MOUTH_Y + ' Q 0 ' + (MOUTH_Y + 10) + ' 16 ' + MOUTH_Y + '" ' +
-      strokeAttrs(f) + '/>';
+      strokeAttrs(fm) + '/>';
   } else if (state === 'sleeping') {
     face = eyesClosed(6, f) +
-      '<ellipse cx="0" cy="' + MOUTH_Y + '" rx="10" ry="8" fill="' + f.fill + '"/>';
+      '<ellipse cx="0" cy="' + MOUTH_Y + '" rx="10" ry="8" fill="' + fm.fill + '"/>';
   }
 
   const overlay = reaction

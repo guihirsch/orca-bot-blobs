@@ -56,6 +56,28 @@
     </section>
 
     <section>
+      <h2>Rosto <small id="face-summary">Automático</small></h2>
+      <div class="face-presets">
+        <div id="face-presets" class="swatches" role="group" aria-label="Cores prontas para olhos e boca"></div>
+        <button type="button" id="face-auto" class="link-btn">Automático</button>
+      </div>
+      <div class="face-row">
+        <label for="eye-picker">Olhos</label>
+        <button type="button" id="eye-auto" class="mini-btn" aria-pressed="true">Auto</button>
+        <input id="eye-picker" type="color" aria-label="Escolher cor dos olhos">
+        <input id="eye-hex" aria-label="Código hex da cor dos olhos" maxlength="7" spellcheck="false" placeholder="#FFFFFF">
+      </div>
+      <p id="eye-error" class="error" role="status"></p>
+      <div class="face-row">
+        <label for="mouth-picker">Boca</label>
+        <button type="button" id="mouth-auto" class="mini-btn" aria-pressed="true">Auto</button>
+        <input id="mouth-picker" type="color" aria-label="Escolher cor da boca">
+        <input id="mouth-hex" aria-label="Código hex da cor da boca" maxlength="7" spellcheck="false" placeholder="#FFFFFF">
+      </div>
+      <p id="mouth-error" class="error" role="status"></p>
+    </section>
+
+    <section>
       <h2>Estado <small>6 estados animados</small></h2>
       <div id="states" class="chips cols-3" role="group" aria-label="Estados"></div>
     </section>

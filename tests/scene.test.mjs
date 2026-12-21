@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  composeSvg, defaults, normalizeHex, preferences,
+  composeSvg, defaults, normalizeHex, preferences, faceColors,
   shapes, textures, states, reactions, colors, solids, gradients, shapePath
 } from '../panel/scene.mjs';
 
@@ -24,15 +24,16 @@ test('hex accepts short and long forms and rejects malformed input', () => {
 });
 
 test('preferences recover defaults from bad or partial records', () => {
-  for (const raw of [null, 'not json', '[]', '42', '{"shape":"nope","texture":"veludo","background":"constructor","size":4096,"state":"x"}']) {
+  for (const raw of [null, 'not json', '[]', '42', '{"shape":"nope","texture":"veludo","eyeColor":"red","mouthColor":7,"background":"constructor","size":4096,"state":"x"}']) {
     assert.deepEqual(preferences(raw), defaults);
   }
-  const restored = preferences('{"shape":"blob","texture":"plush","color":"abc","background":"custom","custom":"0f0","frame":"circle","size":1024,"state":"sleeping"}');
+  const restored = preferences('{"shape":"blob","texture":"plush","color":"abc","eyeColor":"f0a","mouthColor":"#123456","background":"custom","custom":"0f0","frame":"circle","size":1024,"state":"sleeping"}');
   assert.deepEqual(restored, {
-    shape: 'blob', texture: 'plush', color: '#AABBCC', background: 'custom', custom: '#00FF00',
-    frame: 'circle', size: 1024, state: 'sleeping'
+    shape: 'blob', texture: 'plush', color: '#AABBCC', eyeColor: '#FF00AA', mouthColor: '#123456',
+    background: 'custom', custom: '#00FF00', frame: 'circle', size: 1024, state: 'sleeping'
   });
   assert.equal(preferences('{"shape":"blob"}').texture, 'gloss');
+  assert.equal(preferences('{"shape":"blob"}').eyeColor, 'auto');
 });
 
 test('every shape produces a distinct SVG and rejects unknown shapes', () => {
@@ -143,6 +144,39 @@ test('every texture renders a distinct finish and rejects unknown textures', () 
   assert.ok(rendered.clay.includes('clayGrain'));
   assert.ok(rendered.gloss.includes('url(#gloss)'));
   assert.throws(() => composeSvg({ ...defaults, texture: 'veludo' }));
+});
+
+test('eye and mouth colours can be customised independently', () => {
+  const custom = composeSvg({ ...defaults, eyeColor: '#FF00AA', mouthColor: '#00FF00' });
+  assert.ok(custom.includes('fill="#FF00AA"'));
+  assert.ok(custom.includes('stroke="#00FF00"'));
+  assert.notEqual(custom, composeSvg(defaults));
+  for (const texture of Object.keys(textures)) {
+    for (const state of Object.keys(states)) {
+      const svg = composeSvg({ ...defaults, texture, state, eyeColor: '#123456', mouthColor: '#ABCDEF' }, { t: 0.9 });
+      assertNoDuplicateAttributes(svg);
+      if (state === 'sleeping') {
+        assert.ok(svg.includes('stroke="#123456"'));
+        assert.ok(svg.includes('fill="#ABCDEF"'));
+      } else {
+        assert.ok(svg.includes('fill="#123456"') || svg.includes('stroke="#123456"'));
+        assert.ok(svg.includes('fill="#ABCDEF"') || svg.includes('stroke="#ABCDEF"'));
+      }
+    }
+  }
+  for (const reaction of Object.keys(reactions)) {
+    const svg = composeSvg({ ...defaults, eyeColor: '#123456', mouthColor: '#ABCDEF' }, { reaction, p: 0.5 });
+    assert.ok(svg.includes('#123456'));
+    assertNoDuplicateAttributes(svg);
+  }
+  assert.deepEqual(faceColors(defaults), { eye: '#FFFFFF', mouth: '#FFFFFF' });
+  assert.deepEqual(faceColors({ ...defaults, texture: 'plush' }), { eye: '#F7F1E6', mouth: '#F7F1E6' });
+  assert.deepEqual(faceColors({ ...defaults, texture: 'plush', eyeColor: '#123456' }), { eye: '#123456', mouth: '#F7F1E6' });
+  assert.deepEqual(faceColors({ ...defaults, texture: 'plush', color: '#B9E937' }), { eye: '#1E2836', mouth: '#1E2836' });
+  assert.deepEqual(faceColors({ ...defaults, texture: 'glass' }), { eye: '#152232', mouth: '#152232' });
+  // Invalid custom colours fall back to the automatic face.
+  const fallback = composeSvg({ ...defaults, eyeColor: 'oops', mouthColor: 'zzz' });
+  assert.equal(fallback, composeSvg(defaults));
 });
 
 test('all presets compose cleanly in every texture, background and state', () => {

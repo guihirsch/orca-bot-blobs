@@ -1,10 +1,11 @@
 import {
   shapes, textures, states, reactions, reactionDurations, colors, solids, gradients,
-  defaults, preferences, normalizeHex, composeSvg
+  defaults, preferences, normalizeHex, composeSvg, faceColors
 } from './scene.mjs';
 
 const $ = id => document.getElementById(id);
 const STORAGE_KEY = 'orca-bot-blobs.preferences.v1';
+const FACE_PRESETS = [['Branco', '#FFFFFF'], ['Creme', '#F7F1E6'], ['Tinta', '#1E2836'], ['Rosa', '#FF6FA5']];
 const status = $('status');
 const canSave = Boolean(window.orca?.files?.saveAs);
 
@@ -124,7 +125,7 @@ function triggerReaction(id) {
 }
 
 function renderTiles() {
-  const signature = [state.color, state.texture, state.shape].join('|');
+  const signature = [state.color, state.texture, state.shape, state.eyeColor, state.mouthColor].join('|');
   if (signature === tileSignature) return;
   tileSignature = signature;
   for (const button of document.querySelectorAll('[data-shape]')) {
@@ -133,6 +134,8 @@ function renderTiles() {
       shape: button.dataset.shape,
       texture: state.texture,
       color: state.color,
+      eyeColor: state.eyeColor,
+      mouthColor: state.mouthColor,
       background: 'transparent',
       frame: 'rounded',
       state: 'idle'
@@ -145,6 +148,8 @@ function renderTiles() {
       shape: state.shape,
       texture: button.dataset.texture,
       color: state.color,
+      eyeColor: state.eyeColor,
+      mouthColor: state.mouthColor,
       background: 'transparent',
       frame: 'rounded',
       state: 'idle'
@@ -190,6 +195,28 @@ function syncUi() {
     $('bg-hex').value = state.custom;
     $('bg-error').textContent = '';
     $('bg-hex').setAttribute('aria-invalid', 'false');
+  }
+  const face = faceColors(state);
+  const bothAuto = state.eyeColor === 'auto' && state.mouthColor === 'auto';
+  $('face-summary').textContent = bothAuto ? 'Automático' : 'Personalizado';
+  $('eye-auto').setAttribute('aria-pressed', String(state.eyeColor === 'auto'));
+  $('mouth-auto').setAttribute('aria-pressed', String(state.mouthColor === 'auto'));
+  for (const b of document.querySelectorAll('[data-face]')) {
+    b.setAttribute('aria-pressed', String(state.eyeColor === b.dataset.face && state.mouthColor === b.dataset.face));
+  }
+  $('eye-picker').value = face.eye;
+  $('mouth-picker').value = face.mouth;
+  if (document.activeElement !== $('eye-hex')) {
+    $('eye-hex').value = face.eye;
+    $('eye-hex').placeholder = face.eye;
+    $('eye-error').textContent = '';
+    $('eye-hex').setAttribute('aria-invalid', 'false');
+  }
+  if (document.activeElement !== $('mouth-hex')) {
+    $('mouth-hex').value = face.mouth;
+    $('mouth-hex').placeholder = face.mouth;
+    $('mouth-error').textContent = '';
+    $('mouth-hex').setAttribute('aria-invalid', 'false');
   }
   $('stage').classList.toggle('circle', state.frame === 'circle');
   $('frame-hint').textContent = state.frame === 'circle'
@@ -251,6 +278,51 @@ function buildControls() {
     button.onclick = () => choose({ texture: id });
     $('textures').append(button);
   }
+
+  for (const [name, hex] of FACE_PRESETS) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'swatch';
+    button.dataset.face = hex;
+    button.style.background = hex;
+    button.title = name;
+    button.setAttribute('aria-label', 'Olhos e boca: ' + name);
+    button.onclick = () => choose({ eyeColor: hex, mouthColor: hex });
+    $('face-presets').append(button);
+  }
+  $('face-auto').onclick = () => choose({ eyeColor: 'auto', mouthColor: 'auto' });
+  $('eye-auto').onclick = () => choose({ eyeColor: 'auto' });
+  $('mouth-auto').onclick = () => choose({ mouthColor: 'auto' });
+  $('eye-picker').oninput = () => {
+    const valid = normalizeHex($('eye-picker').value);
+    if (valid) choose({ eyeColor: valid });
+  };
+  $('eye-hex').oninput = () => {
+    const valid = normalizeHex($('eye-hex').value);
+    $('eye-error').textContent = valid ? '' : 'Digite uma cor hex de 3 ou 6 dígitos.';
+    $('eye-hex').setAttribute('aria-invalid', String(!valid));
+    if (valid) choose({ eyeColor: valid });
+  };
+  $('eye-hex').onblur = () => {
+    $('eye-hex').value = faceColors(state).eye;
+    $('eye-error').textContent = '';
+    $('eye-hex').setAttribute('aria-invalid', 'false');
+  };
+  $('mouth-picker').oninput = () => {
+    const valid = normalizeHex($('mouth-picker').value);
+    if (valid) choose({ mouthColor: valid });
+  };
+  $('mouth-hex').oninput = () => {
+    const valid = normalizeHex($('mouth-hex').value);
+    $('mouth-error').textContent = valid ? '' : 'Digite uma cor hex de 3 ou 6 dígitos.';
+    $('mouth-hex').setAttribute('aria-invalid', String(!valid));
+    if (valid) choose({ mouthColor: valid });
+  };
+  $('mouth-hex').onblur = () => {
+    $('mouth-hex').value = faceColors(state).mouth;
+    $('mouth-error').textContent = '';
+    $('mouth-hex').setAttribute('aria-invalid', 'false');
+  };
 
   for (const [id, label] of Object.entries(states)) {
     const button = document.createElement('button');

@@ -81,6 +81,15 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .swatch[aria-pressed=true] { outline: 2px solid var(--ink); outline-offset: 2px; }
 .custom { margin-top: 9px; font-size: 12px; }
 .custom label { width: 5.2em; color: var(--muted); }
+.face-presets { display: flex; align-items: center; gap: 8px; }
+.face-presets .swatches { flex: 1; }
+.link-btn { border: none; background: none; color: var(--accent); font-size: 12px; padding: 4px 2px; text-decoration: underline; }
+.face-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; }
+.face-row label { width: 3.6em; color: var(--muted); }
+.face-row input[type=color] { width: 34px; height: 28px; padding: 1px; }
+.face-row input[id$="-hex"] { width: 8em; padding: 5px 8px; font-size: 12px; font-family: var(--orca-font-mono, monospace); }
+.mini-btn { padding: 4px 8px; font-size: 11.5px; }
+.mini-btn[aria-pressed=true] { background: var(--ink); color: var(--page); border-color: var(--ink); }
 #picker, #bg-picker { width: 34px; height: 28px; padding: 1px; }
 #hex, #bg-hex, select { padding: 5px 8px; font-size: 12px; }
 #hex, #bg-hex { width: 8em; font-family: var(--orca-font-mono, monospace); }
