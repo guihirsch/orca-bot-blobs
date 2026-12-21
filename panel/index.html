@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bot Blobs</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Bot Blobs</h1>
+      <span id="current-color" class="mono"></span>
+    </header>
+
+    <section class="studio" aria-label="Prévia do avatar">
+      <div class="preview-wrap">
+        <button id="stage" class="stage checker" type="button" aria-label="Prévia animada do bot. Clique para uma reação."></button>
+      </div>
+      <div class="caption">
+        <div class="caption-text">
+          <strong id="shape-label">Bola</strong>
+          <span id="state-label">Parado</span>
+        </div>
+        <div class="caption-actions">
+          <button id="toggle-play" class="icon-btn" type="button" title="Pausar animação" aria-label="Pausar animação"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg></button>
+          <div class="segment" role="group" aria-label="Formato da imagem">
+            <button type="button" data-frame="rounded" title="Imagem quadrada" aria-label="Imagem quadrada">▢</button>
+            <button type="button" data-frame="circle" title="Imagem redonda" aria-label="Imagem redonda">○</button>
+          </div>
+        </div>
+      </div>
+      <p class="hint stage-hint">Clique no bot para ver uma reação.</p>
+    </section>
+
+    <section>
+      <h2>Forma</h2>
+      <div id="shapes" class="tiles" role="group" aria-label="Formas"></div>
+    </section>
+
+    <section>
+      <h2>Cor <small id="color-hex" class="mono">#2F8BFF</small></h2>
+      <div id="colors" class="swatches" role="group" aria-label="Cores prontas"></div>
+      <div class="custom">
+        <label for="picker">Outra cor</label>
+        <input id="picker" type="color" aria-label="Escolher cor personalizada">
+        <input id="hex" aria-label="Código hex da cor" maxlength="7" spellcheck="false" placeholder="#2F8BFF">
+      </div>
+      <p id="hex-error" class="error" role="status"></p>
+    </section>
+
+    <section>
+      <h2>Estado <small>6 estados animados</small></h2>
+      <div id="states" class="chips cols-3" role="group" aria-label="Estados"></div>
+    </section>
+
+    <section>
+      <h2>Reação <small>5 reações</small></h2>
+      <div id="reactions" class="chips reactions" role="group" aria-label="Reações"></div>
+    </section>
+
+    <section>
+      <h2>Fundo <small id="background-name"></small></h2>
+      <div id="swatches" class="swatches bg-swatches" role="group" aria-label="Fundos prontos"></div>
+      <div class="custom">
+        <label for="bg-picker">Outra cor</label>
+        <input id="bg-picker" type="color" aria-label="Escolher cor de fundo personalizada">
+        <input id="bg-hex" aria-label="Código hex do fundo" maxlength="7" spellcheck="false" placeholder="#B3DBF4">
+      </div>
+      <p id="bg-error" class="error" role="status"></p>
+    </section>
+
+    <section>
+      <h2>Exportar
+        <select id="size" aria-label="Tamanho do PNG">
+          <option value="512">512 px</option>
+          <option value="1024">1024 px</option>
+        </select>
+      </h2>
+      <div class="actions"><button id="png" type="button" disabled>Salvar PNG</button></div>
+      <p class="hint" id="frame-hint"></p>
+      <p id="status" class="status" role="status"></p>
+    </section>
+
+    <details>
+      <summary>Como usar no bot</summary>
+      <p>Salve o PNG em 512 px e envie a imagem nas configurações do bot (seletor de foto). O Orca não deixa o plugin trocar o avatar sozinho.</p>
+      <p>A animação existe só na prévia: o PNG guarda o quadro visível na hora do clique. Para uma pose específica, pause no estado ou na reação desejada e então salve.</p>
+    </details>
+  </main>
+</body>
+</html>

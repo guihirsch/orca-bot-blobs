@@ -1,0 +1,28 @@
+{
+  "manifestVersion": 2,
+  "id": "bot-blobs",
+  "name": "Bot Blobs",
+  "version": "0.1.0",
+  "description": "Avatares de bots 3D brilhantes: 4 formas, cor livre, 6 estados animados, 5 reações e PNG em 512 ou 1024 px.",
+  "author": {
+    "name": "Guilherme Hirsch"
+  },
+  "license": "MIT",
+  "icon": "assets/icon.png",
+  "engines": {
+    "orca": ">=1.4.246"
+  },
+  "execution": "sandboxed-ui",
+  "pluginApi": 1,
+  "contributes": {
+    "panels": [
+      {
+        "id": "studio",
+        "title": "Bot Blobs",
+        "ui": "html",
+        "icon": "bot",
+        "entry": "panel/index.html"
+      }
+    ]
+  }
+}

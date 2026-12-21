@@ -1,0 +1,45 @@
+# Bot Blobs
+
+Plugin local do Orca para criar avatares de bots no estilo do Bot Inok: blobs 3D brilhantes, animados e expressivos. A arte é vetorial e gerada por código neste plugin (sem arquivos do Bot Inok, que é um produto pago de Alan, [@alanomrv](https://x.com/alanomrv)).
+
+## O que faz
+
+- **4 formas:** Bola, Cubo, Ovo e Ameba.
+- **Cor livre:** 8 cores prontas, seletor de cor e campo hex (aceita 3 ou 6 dígitos).
+- **6 estados animados:** Parado (pisca), Ouvindo (ondas), Pensando (bolinhas), Falando (boca mexe), Buscando (olhos varrem e arco gira), Dormindo (olhos fechados e Zzz).
+- **5 reações:** Coração, Riso, Uau, Festa e Tontura. Clique no bot da prévia para sortear uma.
+- **Fundo:** 6 sólidos, 3 gradientes, cor personalizada e transparente.
+- **Exportação:** PNG em 512 px ou 1024 px, quadrado inteiro ou círculo com cantos transparentes. O arquivo guarda o quadro visível na hora do clique; pause para escolher uma pose específica.
+- **Ajustes lembrados:** forma, cor, fundo, formato, tamanho e estado ficam salvos no armazenamento local do painel.
+
+O plugin não pede nenhuma capability do Orca: usa só o painel isolado (`sandboxed-ui`) e o diálogo `orca.files.saveAs` para salvar o PNG.
+
+## Instalar para desenvolvimento
+
+Requer Orca Desktop 1.4.246 ou mais recente, com plugins ligados em **Configurações → Plugins**.
+
+```sh
+orca plugin dev load ~/Documentos/GitHub/bot-blobs --json
+```
+
+Se pedir aprovação, rode de novo com o `--approve <fingerprint>` que o comando devolver. Depois abra o painel **Bot Blobs** na barra lateral direita (`orca plugin open local.bot-blobs --panel studio`). Ao terminar uma sessão de edição, `orca plugin dev unload ~/Documentos/GitHub/bot-blobs --json`.
+
+## Usar como foto do bot
+
+1. Escolha forma, cor, estado, reação e formato.
+2. Salve o PNG em **512 px**.
+3. Abra as configurações do bot e envie o PNG no seletor de foto. O Orca ainda não expõe API de plugin para trocar o avatar diretamente.
+
+## Desenvolvimento
+
+Sem etapa de build: `.mjs` roda como está. A cena SVG fica em `panel/scene.mjs` (pura, sem DOM) e a interface em `panel/app.mjs`.
+
+```sh
+orca plugin validate . --json
+orca plugin inspect . --json
+orca plugin test . --json
+orca plugin check . --json
+orca plugin shot local.bot-blobs --panel studio --width 380 --out /tmp/bot-blobs.png --json
+```
+
+O ícone `assets/icon.png` sai do próprio `composeSvg`. A licença é MIT (`LICENSE`).
