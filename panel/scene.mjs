@@ -186,6 +186,8 @@ const EYE_R = 78;
 const EYE_Y = -16;
 const MOUTH_Y = 78;
 const TAU = Math.PI * 2;
+// Tight crop around the character so exported avatars fill the frame like other Orca mascots.
+const VIEW = { x: 172, y: 168, size: 680, cx: 512, cy: 508, r: 340 };
 
 const HEART = 'M 0 18 C -4 12 -18 2 -18 -10 C -18 -19 -10 -24 -4 -24 C -1 -24 0 -21 0 -19 C 0 -21 1 -24 4 -24 C 10 -24 18 -19 18 -10 C 18 2 4 12 0 18 Z';
 const STAR5 = 'M 0 -1 L 0.224 -0.309 L 0.951 -0.309 L 0.363 0.118 L 0.588 0.809 L 0 0.382 L -0.588 0.809 L -0.363 0.118 L -0.951 -0.309 L -0.224 -0.309 Z';
@@ -766,18 +768,18 @@ function reactionEffects(reaction, p) {
   // Everything that floats outside the body is in root coordinates.
   if (reaction === 'heart') {
     const specs = [
-      [-262, -128, 1.0, '#FF5C93'],
-      [-158, -248, 0.72, '#FF8FB6'],
-      [204, -226, 0.85, '#FF5C93'],
-      [292, -84, 0.7, '#FF8FB6'],
-      [-36, -292, 0.95, '#FF8FB6']
+      [-245, -115, 0.95, '#FF5C93'],
+      [-145, -210, 0.7, '#FF8FB6'],
+      [195, -195, 0.8, '#FF5C93'],
+      [265, -70, 0.65, '#FF8FB6'],
+      [-25, -235, 0.85, '#FF8FB6']
     ];
     let out = '';
     for (let i = 0; i < specs.length; i++) {
       const [ox, oy, size, fill] = specs[i];
-      const sway = Math.sin(p * TAU + i * 1.3) * 12;
+      const sway = Math.sin(p * TAU + i * 1.3) * 8;
       const x = 512 + ox + sway;
-      const y = 496 + oy - p * 150;
+      const y = 496 + oy - p * 55;
       const scale = size * (0.55 + 0.55 * Math.min(1, p * 2.2));
       const opacity = Math.sin(Math.PI * clamp01(p * 0.94 + 0.03));
       out += '<g transform="translate(' + fmt(x) + ' ' + fmt(y) + ') scale(' + fmt(scale) +
@@ -806,9 +808,9 @@ function reactionEffects(reaction, p) {
     for (let i = 0; i < 18; i++) {
       const angle = i * 2.399963229728653 + 0.35;
       const speed = 0.75 + ((i * 37) % 10) / 25;
-      const radius = 250 + p * 170 * speed;
+      const radius = 210 + p * 90 * speed;
       const x = 512 + Math.cos(angle) * radius;
-      const y = 490 + Math.sin(angle) * radius * 0.92 + p * p * 70;
+      const y = 490 + Math.sin(angle) * radius * 0.92 + p * p * 40;
       const rotation = (angle * 180) / Math.PI + (i % 2 ? 1 : -1) * p * 480;
       const size = 18 + (i % 3) * 5;
       const fill = PARTY_COLORS[i % PARTY_COLORS.length];
@@ -842,7 +844,7 @@ function stateOverlay(state, t, accent, bob) {
     let out = '';
     for (let i = 0; i < 2; i++) {
       const phase = repeatPhase(t * 0.75 + i * 0.5);
-      const r = 292 + phase * 150;
+      const r = 288 + phase * 28;
       out += '<ellipse cx="512" cy="' + fmt(496 + bob) + '" rx="' + fmt(r) + '" ry="' + fmt(r * 0.95) +
         '" fill="none" stroke="' + accent + '" stroke-width="10" opacity="' + fmt((1 - phase) * 0.45) + '"/>';
     }
@@ -861,11 +863,12 @@ function stateOverlay(state, t, accent, bob) {
   }
   if (state === 'searching') {
     const cy = fmt(496 + bob);
-    const circumference = TAU * 320;
-    const first = '<circle cx="512" cy="' + cy + '" r="320" fill="none" stroke="' + accent +
+    const ringRadius = 315;
+    const circumference = TAU * ringRadius;
+    const first = '<circle cx="512" cy="' + cy + '" r="' + ringRadius + '" fill="none" stroke="' + accent +
       '" stroke-width="10" stroke-linecap="round" stroke-dasharray="170 ' + fmt(circumference - 170) +
       '" opacity="0.72" transform="rotate(' + fmt((t * 150) % 360) + ' 512 ' + cy + ')"/>';
-    const second = '<circle cx="512" cy="' + cy + '" r="320" fill="none" stroke="' + accent +
+    const second = '<circle cx="512" cy="' + cy + '" r="' + ringRadius + '" fill="none" stroke="' + accent +
       '" stroke-width="8" stroke-linecap="round" stroke-dasharray="90 ' + fmt(circumference - 90) +
       '" opacity="0.35" transform="rotate(' + fmt((t * 150) % 360 + 180) + ' 512 ' + cy + ')"/>';
     return first + second;
@@ -874,9 +877,9 @@ function stateOverlay(state, t, accent, bob) {
     let out = '';
     for (let i = 0; i < 3; i++) {
       const phase = repeatPhase(t * 0.32 + i / 3);
-      const x = 512 + 150 + i * 44 + phase * 36;
-      const y = 496 + bob - 250 - i * 16 - phase * 140;
-      const scale = 0.9 + phase * 1.05;
+      const x = 512 + 135 + i * 40 + phase * 30;
+      const y = 496 + bob - 185 - i * 12 - phase * 75;
+      const scale = 0.85 + phase * 0.95;
       const opacity = Math.sin(Math.PI * phase) * 0.95;
       out += '<g transform="translate(' + fmt(x) + ' ' + fmt(y) + ') scale(' + fmt(scale) +
         ')" opacity="' + fmt(opacity) + '"><path d="M -16 -18 H 16 L -16 18 H 16" fill="none" stroke="' +
@@ -1042,7 +1045,7 @@ function motionFor(state, t, reaction, p) {
     bob -= Math.abs(Math.sin(p * Math.PI * 3)) * 24;
     tilt += Math.sin(p * Math.PI * 6) * 5;
   } else if (reaction === 'wow') {
-    const pop = 1 + 0.16 * Math.sin(Math.PI * p);
+    const pop = 1 + 0.08 * Math.sin(Math.PI * p);
     sx *= pop;
     sy *= pop;
   } else if (reaction === 'party') {
@@ -1121,7 +1124,7 @@ function frameFor(settings, options = {}) {
     prep, pal, motion, face, overlay, transform, title,
     centerY: fmt(496 + motion.bob),
     shadowRx: fmt(204 * shadowScale),
-    shadowRy: fmt(27 * shadowScale)
+    shadowRy: fmt(25 * shadowScale)
   };
 }
 
@@ -1146,7 +1149,9 @@ export function composeSvg(settings, options = {}) {
   const { shape, texture, base, bg, frame, size } = prep;
   const { params, cLight, cMid, cDeep, cDeeper, cRim } = pal;
   const shapeD = texture === 'plush' ? PLUSH_PATHS[shape] : SHAPE_PATHS[shape];
-  const bgRect = bg.fill ? '<rect width="1024" height="1024" fill="' + bg.fill + '"/>' : '';
+  const bgRect = bg.fill
+    ? '<rect x="' + VIEW.x + '" y="' + VIEW.y + '" width="' + VIEW.size + '" height="' + VIEW.size + '" fill="' + bg.fill + '"/>'
+    : '';
 
   // ---- palette-driven gradients -------------------------------------------
   const values = { light: cLight, mid: cMid, base, deep: cDeep, deeper: cDeeper };
@@ -1225,7 +1230,7 @@ export function composeSvg(settings, options = {}) {
     '</linearGradient>' +
     textureDefs +
     '<clipPath id="bodyClip"><path d="' + shapeD + '"/></clipPath>' +
-    (frame === 'circle' ? '<clipPath id="frameClip"><circle cx="512" cy="512" r="512"/></clipPath>' : '') +
+    (frame === 'circle' ? '<clipPath id="frameClip"><circle cx="512" cy="508" r="340"/></clipPath>' : '') +
     '</defs>';
 
   const shapePathTag = fill => '<path d="' + shapeD + '" fill="' + fill + '"/>';
@@ -1271,10 +1276,10 @@ export function composeSvg(settings, options = {}) {
     front = '';
   }
 
-  const shadow = '<ellipse id="bb-shadow" cx="512" cy="808" rx="' + shadowRx + '" ry="' + shadowRy +
+  const shadow = '<ellipse id="bb-shadow" cx="512" cy="800" rx="' + shadowRx + '" ry="' + shadowRy +
     '" fill="url(#groundShadow)" opacity="' + params.shadow + '"/>';
   const halo = params.halo
-    ? '<ellipse id="bb-halo" cx="512" cy="' + centerY + '" rx="365" ry="350" fill="url(#halo)"/>'
+    ? '<ellipse id="bb-halo" cx="512" cy="' + centerY + '" rx="330" ry="312" fill="url(#halo)"/>'
     : '';
 
   const body = '<g id="bb-body" transform="' + transform + '">' +
@@ -1287,7 +1292,8 @@ export function composeSvg(settings, options = {}) {
   const content = bgRect + shadow + halo + body + '<g id="bb-overlay">' + overlay + '</g>';
 
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size +
-    '" viewBox="0 0 1024 1024" role="img"><title>' + escapeXml(title) + '</title>' + defs +
+    '" viewBox="' + VIEW.x + ' ' + VIEW.y + ' ' + VIEW.size + ' ' + VIEW.size + '" role="img"><title>' +
+    escapeXml(title) + '</title>' + defs +
     (frame === 'circle' ? '<g clip-path="url(#frameClip)">' + content + '</g>' : content) +
     '</svg>';
 }

@@ -134,13 +134,33 @@ test('renders eyes, mouth, body and background for every texture', { skip: chrom
       const y = Math.floor(index / 3) * 512;
       assert.ok(near(png.pixel(x + 8, y + 8), item.background, 4),
         item.label + ' background: ' + png.pixel(x + 8, y + 8));
-      assert.ok(near(png.pixel(x + 217, y + 240), [255, 0, 0]),
-        item.label + ' eye should be red: ' + png.pixel(x + 217, y + 240));
-      assert.ok(near(png.pixel(x + 256, y + 293), [0, 255, 0]),
-        item.label + ' mouth should be green: ' + png.pixel(x + 256, y + 293));
-      const body = png.pixel(x + 256, y + 248);
+      assert.ok(near(png.pixel(x + 197, y + 235), [255, 0, 0]),
+        item.label + ' eye should be red: ' + png.pixel(x + 197, y + 235));
+      assert.ok(near(png.pixel(x + 256, y + 314), [0, 255, 0]),
+        item.label + ' mouth should be green: ' + png.pixel(x + 256, y + 314));
+      const body = png.pixel(x + 256, y + 247);
       assert.ok(!near(body, item.background, 12), item.label + ' body should differ from the background');
-      assert.equal(png.pixel(x + 256, y + 248)[3], 255);
+      assert.equal(png.pixel(x + 256, y + 247)[3], 255);
+
+      // The character must fill the frame like the built-in Orca mascots (not a small stamp in the middle).
+      let minX = 512, maxX = -1, minY = 512, maxY = -1;
+      for (let py = 0; py < 512; py++) {
+        for (let px = 0; px < 512; px++) {
+          const color = png.pixel(x + px, y + py);
+          if (!near(color, item.background, 18)) {
+            if (px < minX) minX = px;
+            if (px > maxX) maxX = px;
+            if (py < minY) minY = py;
+            if (py > maxY) maxY = py;
+          }
+        }
+      }
+      const fillWidth = (maxX - minX + 1) / 512;
+      const fillHeight = (maxY - minY + 1) / 512;
+      assert.ok(Math.max(fillWidth, fillHeight) >= 0.72,
+        item.label + ' should fill the frame: ' + fillWidth.toFixed(2) + ' x ' + fillHeight.toFixed(2));
+      assert.ok(minX > 4 && maxX < 507 && minY > 4 && maxY < 507,
+        item.label + ' should stay inside the frame: ' + [minX, maxX, minY, maxY].join(','));
     });
   } finally {
     rmSync(temp, { recursive: true, force: true });

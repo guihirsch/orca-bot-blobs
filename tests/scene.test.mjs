@@ -43,7 +43,8 @@ test('every shape produces a distinct SVG and rejects unknown shapes', () => {
   assert.equal(new Set(Object.keys(shapes).map(shapePath)).size, Object.keys(shapes).length);
   for (const svg of rendered) {
     assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
-    assert.ok(svg.includes('viewBox="0 0 1024 1024"'));
+    assert.ok(svg.includes('viewBox="172 168 680 680"'));
+    assert.ok(svg.includes('width="512" height="512"'));
     assertNoDuplicateAttributes(svg);
   }
   assert.throws(() => composeSvg({ ...defaults, shape: 'pyramid' }));
@@ -112,7 +113,7 @@ test('backgrounds, gradients, transparency and circle export behave', () => {
   assert.throws(() => composeSvg({ ...defaults, frame: 'hexagon' }));
 
   const circle = composeSvg({ ...defaults, frame: 'circle' });
-  assert.match(circle, /<clipPath id="frameClip"><circle cx="512" cy="512" r="512"\/><\/clipPath>/);
+  assert.match(circle, /<clipPath id="frameClip"><circle cx="512" cy="508" r="340"\/><\/clipPath>/);
 });
 
 test('title escapes XML and animation inputs are deterministic', () => {
@@ -213,7 +214,7 @@ test('composeFrame returns the moving parts that composeSvg embeds', () => {
   assert.ok(svg.includes('id="bb-body" transform="' + frame.transform + '"'));
   assert.ok(svg.includes('<g id="bb-face">' + frame.face + '</g>'));
   assert.ok(svg.includes('<g id="bb-overlay">' + frame.overlay + '</g>'));
-  assert.ok(svg.includes('id="bb-shadow" cx="512" cy="808" rx="' + frame.shadowRx + '" ry="' + frame.shadowRy + '"'));
+  assert.ok(svg.includes('id="bb-shadow" cx="512" cy="800" rx="' + frame.shadowRx + '" ry="' + frame.shadowRy + '"'));
   assert.ok(svg.includes('id="bb-halo" cx="512" cy="' + frame.centerY + '"'));
   assert.equal(frame.title, 'Bot Blob Estrela · Pelúcia — Coração');
   const idle = composeFrame({ ...defaults, texture: 'flat' }, { t: 0.8 });

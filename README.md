@@ -15,6 +15,7 @@ Plugin local do Orca para criar avatares de bots no estilo do Bot Inok: blobs 3D
 - **Exportação:** PNG em 512 px ou 1024 px, quadrado inteiro ou círculo com cantos transparentes, e também **SVG** vetorial. O arquivo guarda o quadro visível na hora do clique; pause para escolher uma pose específica.
 - **Ajustes lembrados:** forma, textura, cor do corpo, cores dos olhos e da boca, fundo, formato, tamanho e estado ficam salvos no armazenamento local do painel.
 - **Prévia leve:** a página monta o SVG pesado uma vez (defs, fios e padrões) e, a cada quadro, atualiza só o grupo animado (corpo, rosto, sombra e partículas).
+- **Enquadramento cheio:** o SVG usa um recorte fechado ao redor do personagem (viewBox 680 de 1024), para o avatar exportado preencher o ícone do bot em tamanho parecido com os outros mascotes do Orca.
 
 O plugin não pede nenhuma capability do Orca: usa só o painel isolado (`sandboxed-ui`) e o diálogo `orca.files.saveAs` para salvar o PNG.
 
