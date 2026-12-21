@@ -1,6 +1,8 @@
 // Pure SVG scene builder for Bot Blobs. No DOM access here: the panel and the
 // Node tests both import this module.
 
+import { createI18n } from './i18n.mjs';
+
 export const shapes = {
   ball: { name: 'Bola' },
   cube: { name: 'Cubo' },
@@ -1118,8 +1120,12 @@ function frameFor(settings, options = {}) {
   const transform = 'translate(512 ' + fmt(496 + motion.bob) + ') rotate(' + fmt(motion.tilt) +
     ') scale(' + fmt(motion.sx) + ' ' + fmt(motion.sy) + ')';
   const shadowScale = 1 - Math.min(0.22, Math.max(0, motion.bob) * 0.012);
-  const title = prep.titleOverride ?? ('Bot Blob ' + shapes[shape].name + ' · ' + textures[texture] + ' — ' +
-    (reaction ? reactions[reaction] : states[state]));
+  const i18n = createI18n(options.locale ?? 'pt-BR');
+  const title = prep.titleOverride ?? i18n.t('blob.title', {
+    shape: i18n.shape(shape),
+    texture: i18n.texture(texture),
+    moment: reaction ? i18n.reaction(reaction) : i18n.state(state)
+  });
   return {
     prep, pal, motion, face, overlay, transform, title,
     centerY: fmt(496 + motion.bob),

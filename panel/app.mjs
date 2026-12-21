@@ -2,18 +2,22 @@ import {
   shapes, textures, states, reactions, reactionDurations, colors, solids, gradients,
   defaults, preferences, normalizeHex, composeSvg, composeFrame, faceColors, faceContrast, suggestFaceColor
 } from './scene.mjs';
+import { createI18n, resolveLocale } from './i18n.mjs';
 
 const $ = id => document.getElementById(id);
 const STORAGE_KEY = 'orca-bot-blobs.preferences.v1';
 const CONTRAST_MIN = 2.5;
-const FACE_PRESETS = [['Branco', '#FFFFFF'], ['Creme', '#F7F1E6'], ['Tinta', '#1E2836'], ['Rosa', '#FF6FA5']];
+const i18n = createI18n(resolveLocale(window.orca?.locale || navigator.language || 'en'));
+const t = (key, vars) => i18n.t(key, vars);
+if (document.documentElement) document.documentElement.lang = i18n.locale;
+const FACE_HEX = { white: '#FFFFFF', cream: '#F7F1E6', ink: '#1E2836', pink: '#FF6FA5' };
 const STYLE_PRESETS = [
-  { id: 'azul', name: 'Azul Brilhante', patch: { shape: 'ball', texture: 'gloss', color: '#2F8BFF', eyeColor: 'auto', mouthColor: 'auto', background: 'nevoa', frame: 'rounded' } },
-  { id: 'rosa', name: 'Rosa Pelúcia', patch: { shape: 'blob', texture: 'plush', color: '#D95F84', eyeColor: 'auto', mouthColor: 'auto', background: 'noite', frame: 'rounded' } },
-  { id: 'verde', name: 'Verde Massinha', patch: { shape: 'egg', texture: 'clay', color: '#19A968', eyeColor: 'auto', mouthColor: 'auto', background: 'menta', frame: 'rounded' } },
-  { id: 'ciano', name: 'Vidro Ciano', patch: { shape: 'star', texture: 'glass', color: '#19C2FF', eyeColor: 'auto', mouthColor: 'auto', background: 'noite', frame: 'circle' } },
-  { id: 'coral', name: 'Coral Fosco', patch: { shape: 'heart', texture: 'flat', color: '#FF7A66', eyeColor: 'auto', mouthColor: 'auto', background: 'lilas', frame: 'rounded' } },
-  { id: 'roxo', name: 'Roxo Neon', patch: { shape: 'cube', texture: 'clay', color: '#7C5CFF', eyeColor: '#FFD166', mouthColor: '#FFD166', background: 'grafite', frame: 'rounded' } }
+  { id: 'azul', patch: { shape: 'ball', texture: 'gloss', color: '#2F8BFF', eyeColor: 'auto', mouthColor: 'auto', background: 'nevoa', frame: 'rounded' } },
+  { id: 'rosa', patch: { shape: 'blob', texture: 'plush', color: '#D95F84', eyeColor: 'auto', mouthColor: 'auto', background: 'noite', frame: 'rounded' } },
+  { id: 'verde', patch: { shape: 'egg', texture: 'clay', color: '#19A968', eyeColor: 'auto', mouthColor: 'auto', background: 'menta', frame: 'rounded' } },
+  { id: 'ciano', patch: { shape: 'star', texture: 'glass', color: '#19C2FF', eyeColor: 'auto', mouthColor: 'auto', background: 'noite', frame: 'circle' } },
+  { id: 'coral', patch: { shape: 'heart', texture: 'flat', color: '#FF7A66', eyeColor: 'auto', mouthColor: 'auto', background: 'lilas', frame: 'rounded' } },
+  { id: 'roxo', patch: { shape: 'cube', texture: 'clay', color: '#7C5CFF', eyeColor: '#FFD166', mouthColor: '#FFD166', background: 'grafite', frame: 'rounded' } }
 ];
 
 const PAUSE_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3.5" y="2.5" width="3" height="11" rx="1.2" fill="currentColor"/><rect x="9.5" y="2.5" width="3" height="11" rx="1.2" fill="currentColor"/></svg>';
@@ -46,9 +50,7 @@ function persist() {
 }
 
 function backgroundLabel(id) {
-  if (Object.hasOwn(solids, id)) return solids[id][0];
-  if (Object.hasOwn(gradients, id)) return gradients[id][0];
-  return id === 'custom' ? 'Personalizado' : 'Transparente';
+  return i18n.background(id);
 }
 
 function clamp01(value) {
@@ -56,11 +58,19 @@ function clamp01(value) {
 }
 
 function frameOptions() {
-  if (!reaction) return { reaction: null, p: 0 };
+  if (!reaction) return { reaction: null, p: 0, locale: i18n.locale };
   return {
     reaction: reaction.id,
-    p: clamp01((clock - reaction.start) / reaction.duration)
+    p: clamp01((clock - reaction.start) / reaction.duration),
+    locale: i18n.locale
   };
+}
+
+function applyStaticTranslations() {
+  for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
+  for (const el of document.querySelectorAll('[data-i18n-title]')) el.setAttribute('title', t(el.dataset.i18nTitle));
+  for (const el of document.querySelectorAll('[data-i18n-aria-label]')) el.setAttribute('aria-label', t(el.dataset.i18nAriaLabel));
+  for (const el of document.querySelectorAll('[data-i18n-placeholder]')) el.setAttribute('placeholder', t(el.dataset.i18nPlaceholder));
 }
 
 function staticSignature() {
@@ -94,9 +104,12 @@ function renderNow() {
     if (stageEls.halo) stageEls.halo.setAttribute('cy', frame.centerY);
     if (stageEls.title && stageEls.title.textContent !== frame.title) stageEls.title.textContent = frame.title;
   }
-  const label = 'Prévia animada do bot: ' + shapes[state.shape].name + ', textura ' +
-    textures[state.texture] + ', ' + states[state.state] +
-    (reaction ? ', reação ' + reactions[reaction.id] : '');
+  const label = t('stage.preview', {
+    shape: i18n.shape(state.shape),
+    texture: i18n.texture(state.texture),
+    state: i18n.state(state.state),
+    reaction: reaction ? t('stage.reaction', { reaction: i18n.reaction(reaction.id) }) : ''
+  });
   if (stage.getAttribute('aria-label') !== label) stage.setAttribute('aria-label', label);
 }
 
@@ -119,14 +132,18 @@ function loop(now) {
   schedule();
 }
 
+function updatePlayButton() {
+  const button = $('toggle-play');
+  button.innerHTML = playing ? PAUSE_ICON : PLAY_ICON;
+  const label = t(playing ? 'play.pause' : 'play.resume');
+  button.title = label;
+  button.setAttribute('aria-label', label);
+}
+
 function setPlaying(next) {
   playing = next;
   lastTs = 0;
-  const button = $('toggle-play');
-  button.innerHTML = playing ? PAUSE_ICON : PLAY_ICON;
-  const label = playing ? 'Pausar animação' : 'Retomar animação';
-  button.title = label;
-  button.setAttribute('aria-label', label);
+  updatePlayButton();
   if (playing) {
     schedule();
   } else if (raf) {
@@ -178,7 +195,7 @@ function renderTiles() {
       background: 'transparent',
       frame: 'rounded',
       state: 'idle'
-    }, { t: 0.4 });
+    }, { t: 0.4, locale: i18n.locale });
     button.querySelector('img').src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
   for (const button of document.querySelectorAll('[data-texture]')) {
@@ -192,7 +209,7 @@ function renderTiles() {
       background: 'transparent',
       frame: 'rounded',
       state: 'idle'
-    }, { t: 0.4 });
+    }, { t: 0.4, locale: i18n.locale });
     button.querySelector('img').src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
 }
@@ -208,9 +225,9 @@ function styleMatches(patch) {
 }
 
 function syncUi() {
-  $('shape-label').textContent = shapes[state.shape].name;
-  $('texture-name').textContent = textures[state.texture];
-  $('state-label').textContent = states[state.state] + (reaction ? ' · ' + reactions[reaction.id] : '');
+  $('shape-label').textContent = i18n.shape(state.shape);
+  $('texture-name').textContent = i18n.texture(state.texture);
+  $('state-label').textContent = i18n.state(state.state) + (reaction ? ' · ' + i18n.reaction(reaction.id) : '');
   $('color-hex').textContent = state.color;
   $('current-color').textContent = state.color;
   $('background-name').textContent = backgroundLabel(state.background);
@@ -252,7 +269,7 @@ function syncUi() {
 
   const face = faceColors(state);
   const bothAuto = state.eyeColor === 'auto' && state.mouthColor === 'auto';
-  $('face-summary').textContent = bothAuto ? 'segue a textura' : 'personalizado';
+  $('face-summary').textContent = t(bothAuto ? 'face.summaryAuto' : 'face.summaryCustom');
   $('eye-auto').setAttribute('aria-pressed', String(state.eyeColor === 'auto'));
   $('mouth-auto').setAttribute('aria-pressed', String(state.mouthColor === 'auto'));
   for (const b of document.querySelectorAll('[data-face]')) {
@@ -277,18 +294,16 @@ function syncUi() {
   const lowMouth = contrast.mouth < CONTRAST_MIN;
   const warning = $('face-warning');
   if (lowEye || lowMouth) {
-    const where = lowEye && lowMouth ? 'nos olhos e na boca' : lowEye ? 'nos olhos' : 'na boca';
-    $('face-warning-text').textContent = 'Pouco contraste ' + where + ' com o corpo';
-    $('face-fix').textContent = lowEye && lowMouth ? 'Sugerir cores' : 'Sugerir cor';
+    const key = lowEye && lowMouth ? 'warning.both' : lowEye ? 'warning.eye' : 'warning.mouth';
+    $('face-warning-text').textContent = t(key);
+    $('face-fix').textContent = t(lowEye && lowMouth ? 'face.suggestBoth' : 'face.suggestOne');
     warning.hidden = false;
   } else {
     warning.hidden = true;
   }
 
   $('stage').classList.toggle('circle', state.frame === 'circle');
-  $('frame-hint').textContent = state.frame === 'circle'
-    ? 'Salva uma imagem redonda, com cantos transparentes.'
-    : 'Salva o quadrado inteiro; o Orca arredonda os cantos.';
+  $('frame-hint').textContent = t(state.frame === 'circle' ? 'frame.hint.circle' : 'frame.hint.rounded');
   updateSaveButtons();
   renderTiles();
 }
@@ -313,33 +328,36 @@ function buildStyles() {
     button.type = 'button';
     button.className = 'style-card';
     button.dataset.style = style.id;
-    button.title = style.name;
+    const name = i18n.style(style.id);
+    button.title = name;
     button.setAttribute('aria-pressed', 'false');
-    const svg = composeSvg({ ...defaults, ...style.patch }, { t: 0.4 });
+    const svg = composeSvg({ ...defaults, ...style.patch }, { t: 0.4, locale: i18n.locale });
     const img = new Image();
     img.alt = '';
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-    button.append(img, document.createTextNode(style.name));
+    button.append(img, document.createTextNode(name));
     button.onclick = () => applyStyle(style.id);
     $('styles').append(button);
   }
 }
 
 function buildControls() {
-  for (const [id, info] of Object.entries(shapes)) {
+  for (const id of Object.keys(shapes)) {
+    const label = i18n.shape(id);
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'tile';
     button.dataset.shape = id;
-    button.title = info.name;
+    button.title = label;
     const img = new Image();
     img.alt = '';
-    button.append(img, document.createTextNode(info.name));
+    button.append(img, document.createTextNode(label));
     button.onclick = () => choose({ shape: id });
     $('shapes').append(button);
   }
 
-  for (const [id, label] of Object.entries(textures)) {
+  for (const id of Object.keys(textures)) {
+    const label = i18n.texture(id);
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'tile';
@@ -352,7 +370,8 @@ function buildControls() {
     $('textures').append(button);
   }
 
-  for (const [name, hex] of colors) {
+  for (const [, hex] of colors) {
+    const name = i18n.color(hex);
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'swatch';
@@ -365,8 +384,8 @@ function buildControls() {
   }
 
   const swatches = [
-    ...Object.entries(solids).map(([id, [name, fill]]) => [id, name, fill]),
-    ...Object.entries(gradients).map(([id, [name, from, to]]) => [id, name, 'linear-gradient(135deg,' + from + ',' + to + ')'])
+    ...Object.keys(solids).map(id => [id, i18n.background(id), solids[id][1]]),
+    ...Object.keys(gradients).map(id => [id, i18n.background(id), 'linear-gradient(135deg,' + gradients[id][1] + ',' + gradients[id][2] + ')'])
   ];
   for (const [id, name, fill] of swatches) {
     const button = document.createElement('button');
@@ -379,42 +398,44 @@ function buildControls() {
     button.onclick = () => choose({ background: id });
     $('swatches').append(button);
   }
+  const transparentName = i18n.background('transparent');
   const transparent = document.createElement('button');
   transparent.type = 'button';
   transparent.className = 'swatch checker';
   transparent.dataset.bg = 'transparent';
-  transparent.title = 'Transparente';
-  transparent.setAttribute('aria-label', 'Transparente');
+  transparent.title = transparentName;
+  transparent.setAttribute('aria-label', transparentName);
   transparent.onclick = () => choose({ background: 'transparent' });
   $('swatches').append(transparent);
 
-  for (const [name, hex] of FACE_PRESETS) {
+  for (const [key, hex] of Object.entries(FACE_HEX)) {
+    const name = i18n.facePreset(key);
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'swatch';
     button.dataset.face = hex;
     button.style.background = hex;
     button.title = name;
-    button.setAttribute('aria-label', 'Olhos e boca: ' + name);
+    button.setAttribute('aria-label', t('face.preset.aria', { name }));
     button.onclick = () => choose({ eyeColor: hex, mouthColor: hex });
     $('face-presets').append(button);
   }
 
-  for (const [id, label] of Object.entries(states)) {
+  for (const id of Object.keys(states)) {
     const button = document.createElement('button');
     button.type = 'button';
     button.dataset.state = id;
-    button.textContent = label;
+    button.textContent = i18n.state(id);
     button.onclick = () => choose({ state: id });
     $('states').append(button);
   }
 
-  for (const [id, label] of Object.entries(reactions)) {
+  for (const id of Object.keys(reactions)) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'reaction';
     button.dataset.reaction = id;
-    button.textContent = label;
+    button.textContent = i18n.reaction(id);
     button.setAttribute('aria-pressed', 'false');
     button.onclick = () => triggerReaction(id);
     $('reactions').append(button);
@@ -439,7 +460,7 @@ function buildControls() {
   $('picker').oninput = () => choose({ color: normalizeHex($('picker').value) ?? state.color });
   $('hex').oninput = () => {
     const valid = normalizeHex($('hex').value);
-    $('hex-error').textContent = valid ? '' : 'Digite uma cor hex de 3 ou 6 dígitos.';
+    $('hex-error').textContent = valid ? '' : t('hex.error');
     $('hex').setAttribute('aria-invalid', String(!valid));
     if (valid) choose({ color: valid });
   };
@@ -455,7 +476,7 @@ function buildControls() {
   };
   $('bg-hex').oninput = () => {
     const valid = normalizeHex($('bg-hex').value);
-    $('bg-error').textContent = valid ? '' : 'Digite uma cor hex de 3 ou 6 dígitos.';
+    $('bg-error').textContent = valid ? '' : t('hex.error');
     $('bg-hex').setAttribute('aria-invalid', String(!valid));
     if (valid) choose({ background: 'custom', custom: valid });
   };
@@ -474,7 +495,7 @@ function buildControls() {
   };
   $('eye-hex').oninput = () => {
     const valid = normalizeHex($('eye-hex').value);
-    $('eye-error').textContent = valid ? '' : 'Digite uma cor hex de 3 ou 6 dígitos.';
+    $('eye-error').textContent = valid ? '' : t('hex.error');
     $('eye-hex').setAttribute('aria-invalid', String(!valid));
     if (valid) choose({ eyeColor: valid });
   };
@@ -489,7 +510,7 @@ function buildControls() {
   };
   $('mouth-hex').oninput = () => {
     const valid = normalizeHex($('mouth-hex').value);
-    $('mouth-error').textContent = valid ? '' : 'Digite uma cor hex de 3 ou 6 dígitos.';
+    $('mouth-error').textContent = valid ? '' : t('hex.error');
     $('mouth-hex').setAttribute('aria-invalid', String(!valid));
     if (valid) choose({ mouthColor: valid });
   };
@@ -522,10 +543,10 @@ async function rasterize(svg, size) {
     canvas.height = size;
     canvas.getContext('2d').drawImage(image, 0, 0, size, size);
     const blob = await new Promise((resolve, reject) => canvas.toBlob(
-      value => value ? resolve(value) : reject(new Error('Falha ao codificar o PNG.')),
+      value => value ? resolve(value) : reject(new Error(t('png.encodeFailed'))),
       'image/png'
     ));
-    if (size === 512 && blob.size >= 2 * 1024 * 1024) throw new Error('PNG acima de 2 MiB.');
+    if (size === 512 && blob.size >= 2 * 1024 * 1024) throw new Error(t('png.tooBig'));
     return new Uint8Array(await blob.arrayBuffer());
   } finally {
     URL.revokeObjectURL(url);
@@ -555,9 +576,9 @@ async function savePng() {
       mimeType: 'image/png',
       data: png
     });
-    status.textContent = result.status === 'saved' ? 'PNG salvo.' : '';
+    status.textContent = result.status === 'saved' ? t('status.savedPng') : '';
   } catch (error) {
-    status.textContent = 'Não foi possível salvar. ' + error.message;
+    status.textContent = t('status.saveFailed', { error: error.message });
   } finally {
     setSaving(false);
   }
@@ -575,18 +596,20 @@ async function saveSvg() {
       mimeType: 'image/svg+xml',
       data: svg
     });
-    status.textContent = result.status === 'saved' ? 'SVG salvo.' : '';
+    status.textContent = result.status === 'saved' ? t('status.savedSvg') : '';
   } catch (error) {
-    status.textContent = 'Não foi possível salvar. ' + error.message;
+    status.textContent = t('status.saveFailed', { error: error.message });
   } finally {
     setSaving(false);
   }
 }
 
 function start() {
+  applyStaticTranslations();
+  updatePlayButton();
   buildStyles();
   buildControls();
-  if (!canSave) status.textContent = 'Salvar exige o Orca Desktop com frames isolados de plugin.';
+  if (!canSave) status.textContent = t('status.noSave');
   syncUi();
   renderNow();
   schedule();

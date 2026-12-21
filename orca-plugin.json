@@ -2,8 +2,8 @@
   "manifestVersion": 2,
   "id": "bot-blobs",
   "name": "Bot Blobs",
-  "version": "1.0.0",
-  "description": "Avatares de bots em 5 texturas e 6 formas: estilos prontos, cor do corpo, dos olhos e da boca com aviso de contraste, 6 estados animados, 5 reações e exportação PNG ou SVG.",
+  "version": "1.1.0",
+  "description": "Bot avatars in 5 textures and 6 shapes: ready-made styles, body, eye and mouth colors with a contrast warning, 6 animated states, 5 reactions, and PNG or SVG export. UI in English and Portuguese.",
   "author": {
     "name": "Guilherme Hirsch",
     "url": "https://github.com/guihirsch"
@@ -14,7 +14,7 @@
   "icon": "assets/icon.png",
   "cover": {
     "path": "docs/listing/cover.webp",
-    "alt": "Bot Blobs: seis avatares em formas e texturas diferentes ao lado do título Bot Blobs."
+    "alt": "Bot Blobs: six avatars in different shapes and textures next to the Bot Blobs title."
   },
   "engines": {
     "orca": ">=1.4.246"

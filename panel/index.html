@@ -12,7 +12,7 @@
     <header>
       <div class="title-row">
         <h1>Bot Blobs</h1>
-        <button id="reset" type="button" class="link-btn" title="Voltar aos ajustes padrão">Redefinir</button>
+        <button id="reset" type="button" class="link-btn" data-i18n="reset" data-i18n-title="reset.title" title="Voltar aos ajustes padrão">Redefinir</button>
       </div>
       <span id="current-color" class="mono"></span>
     </header>
@@ -30,111 +30,111 @@
           <button id="toggle-play" class="icon-btn" type="button" title="Pausar animação" aria-label="Pausar animação">
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3.5" y="2.5" width="3" height="11" rx="1.2" fill="currentColor"/><rect x="9.5" y="2.5" width="3" height="11" rx="1.2" fill="currentColor"/></svg>
           </button>
-          <div class="segment" role="group" aria-label="Formato do PNG">
-            <button type="button" data-frame="rounded" title="PNG quadrado" aria-label="PNG quadrado" aria-pressed="true">
+          <div class="segment" role="group" aria-label="Formato do PNG" data-i18n-aria-label="aria.frameGroup">
+            <button type="button" data-frame="rounded" title="PNG quadrado" aria-label="PNG quadrado" aria-pressed="true" data-i18n-title="frame.rounded" data-i18n-aria-label="frame.rounded">
               <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="2.8" y="2.8" width="10.4" height="10.4" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
             </button>
-            <button type="button" data-frame="circle" title="PNG redondo" aria-label="PNG redondo" aria-pressed="false">
+            <button type="button" data-frame="circle" title="PNG redondo" aria-label="PNG redondo" aria-pressed="false" data-i18n-title="frame.circle" data-i18n-aria-label="frame.circle">
               <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
             </button>
           </div>
         </div>
       </div>
-      <p class="hint stage-hint">Clique no bot para ver uma reação.</p>
+      <p class="hint stage-hint" data-i18n="stage.hint">Clique no bot para ver uma reação.</p>
     </section>
 
     <section>
-      <h2>Estilos <small><button type="button" id="shuffle" class="link-btn" title="Aplicar um estilo aleatório">Sortear</button></small></h2>
-      <div id="styles" class="style-strip" role="group" aria-label="Estilos prontos"></div>
+      <h2><span data-i18n="section.styles">Estilos</span> <small><button type="button" id="shuffle" class="link-btn" data-i18n="shuffle" data-i18n-title="shuffle.title" title="Aplicar um estilo aleatório">Sortear</button></small></h2>
+      <div id="styles" class="style-strip" role="group" aria-label="Estilos prontos" data-i18n-aria-label="aria.styles"></div>
     </section>
 
     <section>
-      <h2>Forma</h2>
-      <div id="shapes" class="tiles tiles-6" role="group" aria-label="Formas"></div>
+      <h2 data-i18n="section.shape">Forma</h2>
+      <div id="shapes" class="tiles tiles-6" role="group" aria-label="Formas" data-i18n-aria-label="aria.shapes"></div>
     </section>
 
     <section>
-      <h2>Textura <small id="texture-name">Brilhante</small></h2>
-      <div id="textures" class="tiles tiles-5" role="group" aria-label="Texturas"></div>
+      <h2><span data-i18n="section.texture">Textura</span> <small id="texture-name">Brilhante</small></h2>
+      <div id="textures" class="tiles tiles-5" role="group" aria-label="Texturas" data-i18n-aria-label="aria.textures"></div>
     </section>
 
     <section>
-      <h2>Cor <small id="color-hex" class="mono">#2F8BFF</small></h2>
-      <div id="colors" class="swatches" role="group" aria-label="Cores prontas"></div>
+      <h2><span data-i18n="section.color">Cor</span> <small id="color-hex" class="mono">#2F8BFF</small></h2>
+      <div id="colors" class="swatches" role="group" aria-label="Cores prontas" data-i18n-aria-label="aria.colors"></div>
       <div class="custom">
-        <label for="picker">Outra cor</label>
-        <input id="picker" type="color" aria-label="Escolher cor personalizada">
-        <input id="hex" aria-label="Código hex da cor" maxlength="7" spellcheck="false" placeholder="#2F8BFF">
+        <label for="picker" data-i18n="otherColor">Outra cor</label>
+        <input id="picker" type="color" aria-label="Escolher cor personalizada" data-i18n-aria-label="color.picker.aria">
+        <input id="hex" aria-label="Código hex da cor" data-i18n-aria-label="color.hex.aria" maxlength="7" spellcheck="false" placeholder="#2F8BFF">
       </div>
       <p id="hex-error" class="error" role="status"></p>
     </section>
 
     <section>
-      <h2>Rosto <small id="face-summary">segue a textura</small></h2>
+      <h2><span data-i18n="section.face">Rosto</span> <small id="face-summary">segue a textura</small></h2>
       <div class="face-presets">
-        <div id="face-presets" class="swatches" role="group" aria-label="Cores prontas para olhos e boca"></div>
-        <button type="button" id="face-auto" class="link-btn" title="Voltar olhos e boca ao automático">Automático</button>
+        <div id="face-presets" class="swatches" role="group" aria-label="Cores prontas para olhos e boca" data-i18n-aria-label="face.presets.aria"></div>
+        <button type="button" id="face-auto" class="link-btn" data-i18n="face.autoAll" data-i18n-title="face.autoAll.title" title="Voltar olhos e boca ao automático">Automático</button>
       </div>
       <div class="face-row">
-        <label for="eye-picker">Olhos</label>
-        <button type="button" id="eye-auto" class="mini-btn" aria-pressed="true">Auto</button>
-        <input id="eye-picker" type="color" aria-label="Escolher cor dos olhos">
-        <input id="eye-hex" aria-label="Código hex da cor dos olhos" maxlength="7" spellcheck="false" placeholder="#FFFFFF">
+        <label for="eye-picker" data-i18n="face.eyes">Olhos</label>
+        <button type="button" id="eye-auto" class="mini-btn" aria-pressed="true" data-i18n="face.auto">Auto</button>
+        <input id="eye-picker" type="color" aria-label="Escolher cor dos olhos" data-i18n-aria-label="face.eye.picker">
+        <input id="eye-hex" aria-label="Código hex da cor dos olhos" data-i18n-aria-label="face.eye.hex" maxlength="7" spellcheck="false" placeholder="#FFFFFF">
       </div>
       <p id="eye-error" class="error" role="status"></p>
       <div class="face-row">
-        <label for="mouth-picker">Boca</label>
-        <button type="button" id="mouth-auto" class="mini-btn" aria-pressed="true">Auto</button>
-        <input id="mouth-picker" type="color" aria-label="Escolher cor da boca">
-        <input id="mouth-hex" aria-label="Código hex da cor da boca" maxlength="7" spellcheck="false" placeholder="#FFFFFF">
+        <label for="mouth-picker" data-i18n="face.mouth">Boca</label>
+        <button type="button" id="mouth-auto" class="mini-btn" aria-pressed="true" data-i18n="face.auto">Auto</button>
+        <input id="mouth-picker" type="color" aria-label="Escolher cor da boca" data-i18n-aria-label="face.mouth.picker">
+        <input id="mouth-hex" aria-label="Código hex da cor da boca" data-i18n-aria-label="face.mouth.hex" maxlength="7" spellcheck="false" placeholder="#FFFFFF">
       </div>
       <p id="mouth-error" class="error" role="status"></p>
       <div id="face-warning" class="warning" role="status" hidden>
         <span id="face-warning-text"></span>
-        <button type="button" id="face-fix" class="mini-btn">Sugerir cor</button>
+        <button type="button" id="face-fix" class="mini-btn" data-i18n="face.suggestOne">Sugerir cor</button>
       </div>
     </section>
 
     <section>
-      <h2>Estado <small>6 estados animados</small></h2>
-      <div id="states" class="chips cols-3" role="group" aria-label="Estados"></div>
+      <h2><span data-i18n="section.state">Estado</span> <small data-i18n="state.count">6 estados animados</small></h2>
+      <div id="states" class="chips cols-3" role="group" aria-label="Estados" data-i18n-aria-label="aria.states"></div>
     </section>
 
     <section>
-      <h2>Reação <small>5 reações</small></h2>
-      <div id="reactions" class="chips reactions" role="group" aria-label="Reações"></div>
+      <h2><span data-i18n="section.reaction">Reação</span> <small data-i18n="reaction.count">5 reações</small></h2>
+      <div id="reactions" class="chips reactions" role="group" aria-label="Reações" data-i18n-aria-label="aria.reactions"></div>
     </section>
 
     <section>
-      <h2>Fundo <small id="background-name"></small></h2>
-      <div id="swatches" class="swatches bg-swatches" role="group" aria-label="Fundos prontos"></div>
+      <h2><span data-i18n="section.background">Fundo</span> <small id="background-name"></small></h2>
+      <div id="swatches" class="swatches bg-swatches" role="group" aria-label="Fundos prontos" data-i18n-aria-label="aria.backgrounds"></div>
       <div class="custom">
-        <label for="bg-picker">Outra cor</label>
-        <input id="bg-picker" type="color" aria-label="Escolher cor de fundo personalizada">
-        <input id="bg-hex" aria-label="Código hex do fundo" maxlength="7" spellcheck="false" placeholder="#B3DBF4">
+        <label for="bg-picker" data-i18n="otherColor">Outra cor</label>
+        <input id="bg-picker" type="color" aria-label="Escolher cor de fundo personalizada" data-i18n-aria-label="bg.picker">
+        <input id="bg-hex" aria-label="Código hex do fundo" data-i18n-aria-label="bg.hex" maxlength="7" spellcheck="false" placeholder="#B3DBF4">
       </div>
       <p id="bg-error" class="error" role="status"></p>
     </section>
 
     <section>
-      <h2>Exportar
-        <select id="size" aria-label="Tamanho do PNG">
+      <h2><span data-i18n="section.export">Exportar</span>
+        <select id="size" aria-label="Tamanho do PNG" data-i18n-aria-label="size.aria">
           <option value="512">512 px</option>
           <option value="1024">1024 px</option>
         </select>
       </h2>
       <div class="actions">
-        <button id="png" type="button" disabled>Salvar PNG</button>
-        <button id="svg" type="button" class="secondary" disabled>Salvar SVG</button>
+        <button id="png" type="button" disabled data-i18n="save.png">Salvar PNG</button>
+        <button id="svg" type="button" class="secondary" disabled data-i18n="save.svg">Salvar SVG</button>
       </div>
       <p class="hint" id="frame-hint"></p>
       <p id="status" class="status" role="status"></p>
     </section>
 
     <details>
-      <summary>Como usar no bot</summary>
-      <p>Salve o PNG em 512 px e envie a imagem nas configurações do bot (seletor de foto). O Orca não deixa o plugin trocar o avatar sozinho.</p>
-      <p>A animação existe só na prévia: o PNG guarda o quadro visível na hora do clique. Para uma pose específica, pause no estado ou na reação desejada e então salve. O SVG guarda o mesmo quadro em vetor, para outros tamanhos ou edição.</p>
+      <summary data-i18n="details.summary">Como usar no bot</summary>
+      <p data-i18n="details.p1">Salve o PNG em 512 px e envie a imagem nas configurações do bot (seletor de foto). O Orca não deixa o plugin trocar o avatar sozinho.</p>
+      <p data-i18n="details.p2">A animação existe só na prévia: o PNG guarda o quadro visível na hora do clique. Para uma pose específica, pause no estado ou na reação desejada e então salve. O SVG guarda o mesmo quadro em vetor, para outros tamanhos ou edição.</p>
     </details>
   </main>
 </body>
