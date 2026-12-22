@@ -103,6 +103,30 @@ test('renders eyes, mouth, body and background for every texture', { skip: chrom
         mouthColor: '#00FF00', background: 'noite', state: 'idle'
       },
       background: [13, 24, 40]
+    },
+    {
+      label: 'gloss-pixel',
+      settings: {
+        ...defaults, faceStyle: 'pixel', texture: 'gloss', color: '#2F8BFF', eyeColor: '#FF0000',
+        mouthColor: '#00FF00', background: 'nevoa', state: 'idle'
+      },
+      background: [238, 243, 249]
+    },
+    {
+      label: 'plush-round',
+      settings: {
+        ...defaults, faceStyle: 'round', shape: 'heart', texture: 'plush', color: '#E77C99',
+        eyeColor: '#FF0000', mouthColor: '#00FF00', background: 'noite', state: 'idle'
+      },
+      background: [13, 24, 40]
+    },
+    {
+      label: 'clay-cheeky',
+      settings: {
+        ...defaults, faceStyle: 'cheeky', shape: 'cube', texture: 'clay', color: '#19A968',
+        eyeColor: '#FF0000', mouthColor: '#00FF00', background: 'menta', state: 'idle'
+      },
+      background: [220, 243, 231]
     }
   ];
   const images = cases.map(item =>
@@ -111,6 +135,7 @@ test('renders eyes, mouth, body and background for every texture', { skip: chrom
   const html = '<!doctype html><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:#000}' +
     'main{display:grid;grid-template-columns:repeat(3,512px);width:1536px}img{display:block;width:512px;height:512px}</style>' +
     '<main>' + images + '</main>';
+  const rows = Math.ceil(cases.length / 3);
 
   const temp = mkdtempSync(join(tmpdir(), 'bot-blobs-visual-'));
   try {
@@ -119,12 +144,12 @@ test('renders eyes, mouth, body and background for every texture', { skip: chrom
     writeFileSync(htmlPath, html);
     execFileSync(chrome, [
       '--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars',
-      '--force-device-scale-factor=1', '--window-size=1536,1024',
+      '--force-device-scale-factor=1', '--window-size=1536,' + (rows * 512),
       '--screenshot=' + pngPath, 'file://' + htmlPath
     ], { timeout: 30000, stdio: 'pipe' });
     const png = decodePng(readFileSync(pngPath));
     assert.equal(png.width, 1536);
-    assert.equal(png.height, 1024);
+    assert.equal(png.height, rows * 512);
 
     const near = (color, expected, tolerance = 14) =>
       color.slice(0, 3).every((channel, index) => Math.abs(channel - expected[index]) <= tolerance);

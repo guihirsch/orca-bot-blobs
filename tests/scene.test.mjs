@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   composeSvg, composeFrame, defaults, normalizeHex, preferences, faceColors,
-  contrastRatio, faceContrast, suggestFaceColor,
-  shapes, textures, states, reactions, colors, solids, gradients, shapePath
+  contrastRatio, faceContrast, suggestFaceColor, avatarFromName,
+  shapes, textures, faceStyles, states, reactions, colors, solids, gradients, shapePath
 } from '../panel/scene.mjs';
 
 function assertNoDuplicateAttributes(svg) {
@@ -25,16 +25,17 @@ test('hex accepts short and long forms and rejects malformed input', () => {
 });
 
 test('preferences recover defaults from bad or partial records', () => {
-  for (const raw of [null, 'not json', '[]', '42', '{"shape":"nope","texture":"veludo","eyeColor":"red","mouthColor":7,"background":"constructor","size":4096,"state":"x"}']) {
+  for (const raw of [null, 'not json', '[]', '42', '{"shape":"nope","texture":"veludo","faceStyle":"wat","eyeColor":"red","mouthColor":7,"background":"constructor","size":4096,"state":"x"}']) {
     assert.deepEqual(preferences(raw), defaults);
   }
-  const restored = preferences('{"shape":"blob","texture":"plush","color":"abc","eyeColor":"f0a","mouthColor":"#123456","background":"custom","custom":"0f0","frame":"circle","size":1024,"state":"sleeping"}');
+  const restored = preferences('{"shape":"blob","texture":"plush","faceStyle":"pixel","color":"abc","eyeColor":"f0a","mouthColor":"#123456","background":"custom","custom":"0f0","frame":"circle","size":1024,"state":"sleeping"}');
   assert.deepEqual(restored, {
-    shape: 'blob', texture: 'plush', color: '#AABBCC', eyeColor: '#FF00AA', mouthColor: '#123456',
+    shape: 'blob', texture: 'plush', faceStyle: 'pixel', color: '#AABBCC', eyeColor: '#FF00AA', mouthColor: '#123456',
     background: 'custom', custom: '#00FF00', frame: 'circle', size: 1024, state: 'sleeping'
   });
   assert.equal(preferences('{"shape":"blob"}').texture, 'gloss');
   assert.equal(preferences('{"shape":"blob"}').eyeColor, 'auto');
+  assert.equal(preferences('{"shape":"blob"}').faceStyle, 'classic');
 });
 
 test('every shape produces a distinct SVG and rejects unknown shapes', () => {
@@ -192,6 +193,57 @@ test('six shapes including heart and star compose cleanly in every texture', () 
       assert.ok(svg.includes('id="bb-body"'));
     }
   }
+});
+
+test('face styles render distinct finishes and pixel eyes are rounded squares', () => {
+  const rendered = {};
+  for (const faceStyle of Object.keys(faceStyles)) {
+    rendered[faceStyle] = composeSvg({ ...defaults, faceStyle }, { t: 0 });
+    assertNoDuplicateAttributes(rendered[faceStyle]);
+  }
+  assert.equal(new Set(Object.values(rendered)).size, Object.keys(faceStyles).length);
+  assert.ok(rendered.pixel.includes('<rect '), 'pixel eyes use rect elements');
+  assert.ok(rendered.cheeky.includes('#FF6B9A'), 'cheeky style paints cheeks');
+  assert.ok(rendered.cheeky.includes('stroke-width="9"'), 'cheeky style draws eyebrows');
+  assert.ok(!rendered.classic.includes('#FF6B9A'));
+  assert.throws(() => composeSvg({ ...defaults, faceStyle: 'wat' }));
+  for (const faceStyle of Object.keys(faceStyles)) {
+    for (const reaction of Object.keys(reactions)) {
+      assertNoDuplicateAttributes(composeSvg({ ...defaults, faceStyle }, { reaction, p: 0.5 }));
+    }
+  }
+});
+
+test('gaze shifts the eyes without changing the rest of the frame', () => {
+  const forward = composeSvg({ ...defaults, faceStyle: 'classic' }, { t: 0 });
+  const right = composeSvg({ ...defaults, faceStyle: 'classic' }, { t: 0, gaze: { x: 1, y: 0 } });
+  const left = composeSvg({ ...defaults, faceStyle: 'classic' }, { t: 0, gaze: { x: -1, y: 0 } });
+  assert.notEqual(forward, right);
+  assert.notEqual(right, left);
+  assert.ok(right.includes('<ellipse cx="88"'), 'right eye moves right');
+  assert.ok(left.includes('<ellipse cx="-88"'), 'left eye moves left');
+  const frame = composeFrame({ ...defaults, faceStyle: 'round' }, { t: 0.5, gaze: { x: 0.4, y: -0.3 } });
+  assert.ok(frame.face.includes('<ellipse'));
+  assert.equal(composeFrame({ ...defaults }, { t: 0.5, gaze: { x: 0.4, y: -0.3 } }).face, composeFrame({ ...defaults }, { t: 0.5, gaze: { x: 0.4, y: -0.3 } }).face);
+});
+
+test('avatarFromName is deterministic and respects contrast', () => {
+  const names = ['Orca', 'Escritório', 'Axis Coordenação', 'Axis Captação', 'Vagas', 'Orbee Coordenação', 'Casa', 'Geral', 'Viagem Ilhéus', 'Projeto Câmeras'];
+  const seen = new Set();
+  for (const name of names) {
+    const result = avatarFromName(name);
+    assert.deepEqual(avatarFromName(`  ${name.toUpperCase()}  `), result);
+    assert.ok(Object.hasOwn(shapes, result.shape));
+    assert.ok(Object.hasOwn(textures, result.texture));
+    assert.ok(Object.hasOwn(faceStyles, result.faceStyle));
+    assert.ok(colors.some(([, hex]) => hex === result.color));
+    assert.ok(result.background in solids || result.background in gradients);
+    const contrast = faceContrast({ ...defaults, ...result });
+    assert.ok(contrast.eye >= 2.5 && contrast.mouth >= 2.5, name + ' generated low contrast');
+    seen.add([result.shape, result.texture, result.faceStyle, result.color].join('|'));
+  }
+  assert.ok(seen.size >= 8, 'different names should yield varied avatars');
+  assert.throws(() => avatarFromName('   '));
 });
 
 test('contrast helpers warn and suggest readable face colours', () => {

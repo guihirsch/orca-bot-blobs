@@ -129,6 +129,10 @@ button:disabled { opacity: .5; cursor: default; }
 .segment [aria-pressed=true] { background: var(--ink); color: var(--page); }
 .stage-hint { margin: 0; padding: 0 12px 10px; color: var(--muted); font-size: 11.5px; }
 
+.name-row { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 12px; }
+.name-row label { color: var(--muted); white-space: nowrap; }
+.name-row input { flex: 1; min-width: 0; padding: 5px 8px; font-size: 12px; }
+.name-row button { padding: 5px 10px; font-size: 12px; font-weight: 600; }
 .style-strip { display: flex; gap: 6px; overflow-x: auto; padding: 3px 3px 6px; scrollbar-width: none; }
 .style-strip::-webkit-scrollbar { display: none; }
 .style-card {
@@ -194,6 +198,9 @@ button:disabled { opacity: .5; cursor: default; }
 
 .chips { display: grid; gap: 5px; }
 .chips.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.chips.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.face-styles { margin-bottom: 8px; }
+.face-styles button { padding: 6px 3px; font-size: 11.5px; }
 .chips.reactions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .chips button { padding: 7px 4px; font-size: 12px; line-height: 1.2; min-width: 0; }
 .chips [aria-pressed=true] { background: var(--ink); color: var(--page); border-color: var(--ink); }

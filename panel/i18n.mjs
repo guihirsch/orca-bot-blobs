@@ -61,6 +61,12 @@ export const LABELS = {
     ink: ['Tinta', 'Ink'],
     pink: ['Rosa', 'Pink']
   },
+  faceStyles: {
+    classic: ['Clássico', 'Classic'],
+    round: ['Redondo', 'Round'],
+    pixel: ['Pixel', 'Pixel'],
+    cheeky: ['Travesso', 'Cheeky']
+  },
   styles: {
     azul: ['Azul Brilhante', 'Bright Blue'],
     rosa: ['Rosa Pelúcia', 'Plush Pink'],
@@ -86,6 +92,11 @@ export const MESSAGES = {
     'section.styles': 'Estilos',
     shuffle: 'Sortear',
     'shuffle.title': 'Aplicar um estilo aleatório',
+    'name.label': 'Nome do bot',
+    'name.placeholder': 'Ex.: Orca, Escritório',
+    'name.generate': 'Gerar',
+    'name.title': 'Gerar avatar determinístico pelo nome do bot',
+    'section.faceStyle': 'Estilo do rosto',
     'section.shape': 'Forma',
     'section.texture': 'Textura',
     'section.color': 'Cor',
@@ -141,7 +152,8 @@ export const MESSAGES = {
     'aria.states': 'Estados',
     'aria.reactions': 'Reações',
     'aria.styles': 'Estilos prontos',
-    'aria.frameGroup': 'Formato do PNG'
+    'aria.frameGroup': 'Formato do PNG',
+    'aria.faceStyles': 'Estilos do rosto'
   },
   en: {
     'blob.title': 'Bot Blob {shape} · {texture} — {moment}',
@@ -157,6 +169,11 @@ export const MESSAGES = {
     'section.styles': 'Styles',
     shuffle: 'Shuffle',
     'shuffle.title': 'Apply a random style',
+    'name.label': 'Bot name',
+    'name.placeholder': 'e.g. Orca, Office',
+    'name.generate': 'Generate',
+    'name.title': 'Generate a deterministic avatar from the bot name',
+    'section.faceStyle': 'Face style',
     'section.shape': 'Shape',
     'section.texture': 'Texture',
     'section.color': 'Color',
@@ -212,7 +229,8 @@ export const MESSAGES = {
     'aria.states': 'States',
     'aria.reactions': 'Reactions',
     'aria.styles': 'Ready styles',
-    'aria.frameGroup': 'PNG format'
+    'aria.frameGroup': 'PNG format',
+    'aria.faceStyles': 'Face styles'
   }
 };
 
@@ -246,6 +264,7 @@ export function createI18n(localeTag) {
     color: label('colors'),
     background: label('backgrounds'),
     facePreset: label('faces'),
+    faceStyle: label('faceStyles'),
     style: label('styles')
   };
   cache.set(locale, api);

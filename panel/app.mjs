@@ -1,6 +1,7 @@
 import {
-  shapes, textures, states, reactions, reactionDurations, colors, solids, gradients,
-  defaults, preferences, normalizeHex, composeSvg, composeFrame, faceColors, faceContrast, suggestFaceColor
+  shapes, textures, faceStyles, states, reactions, reactionDurations, colors, solids, gradients,
+  defaults, preferences, normalizeHex, composeSvg, composeFrame, faceColors, faceContrast,
+  suggestFaceColor, avatarFromName
 } from './scene.mjs';
 import { createI18n, resolveLocale } from './i18n.mjs';
 
@@ -12,12 +13,12 @@ const t = (key, vars) => i18n.t(key, vars);
 if (document.documentElement) document.documentElement.lang = i18n.locale;
 const FACE_HEX = { white: '#FFFFFF', cream: '#F7F1E6', ink: '#1E2836', pink: '#FF6FA5' };
 const STYLE_PRESETS = [
-  { id: 'azul', patch: { shape: 'ball', texture: 'gloss', color: '#2F8BFF', eyeColor: 'auto', mouthColor: 'auto', background: 'nevoa', frame: 'rounded' } },
-  { id: 'rosa', patch: { shape: 'blob', texture: 'plush', color: '#D95F84', eyeColor: 'auto', mouthColor: 'auto', background: 'noite', frame: 'rounded' } },
-  { id: 'verde', patch: { shape: 'egg', texture: 'clay', color: '#19A968', eyeColor: 'auto', mouthColor: 'auto', background: 'menta', frame: 'rounded' } },
-  { id: 'ciano', patch: { shape: 'star', texture: 'glass', color: '#19C2FF', eyeColor: 'auto', mouthColor: 'auto', background: 'noite', frame: 'circle' } },
-  { id: 'coral', patch: { shape: 'heart', texture: 'flat', color: '#FF7A66', eyeColor: 'auto', mouthColor: 'auto', background: 'lilas', frame: 'rounded' } },
-  { id: 'roxo', patch: { shape: 'cube', texture: 'clay', color: '#7C5CFF', eyeColor: '#FFD166', mouthColor: '#FFD166', background: 'grafite', frame: 'rounded' } }
+  { id: 'azul', patch: { shape: 'ball', texture: 'gloss', faceStyle: 'classic', color: '#2F8BFF', eyeColor: 'auto', mouthColor: 'auto', background: 'nevoa', frame: 'rounded' } },
+  { id: 'rosa', patch: { shape: 'blob', texture: 'plush', faceStyle: 'round', color: '#D95F84', eyeColor: 'auto', mouthColor: 'auto', background: 'noite', frame: 'rounded' } },
+  { id: 'verde', patch: { shape: 'egg', texture: 'clay', faceStyle: 'cheeky', color: '#19A968', eyeColor: 'auto', mouthColor: 'auto', background: 'menta', frame: 'rounded' } },
+  { id: 'ciano', patch: { shape: 'star', texture: 'glass', faceStyle: 'classic', color: '#19C2FF', eyeColor: 'auto', mouthColor: 'auto', background: 'noite', frame: 'circle' } },
+  { id: 'coral', patch: { shape: 'heart', texture: 'flat', faceStyle: 'round', color: '#FF7A66', eyeColor: 'auto', mouthColor: 'auto', background: 'lilas', frame: 'rounded' } },
+  { id: 'roxo', patch: { shape: 'cube', texture: 'clay', faceStyle: 'pixel', color: '#7C5CFF', eyeColor: '#FFD166', mouthColor: '#FFD166', background: 'grafite', frame: 'rounded' } }
 ];
 
 const PAUSE_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3.5" y="2.5" width="3" height="11" rx="1.2" fill="currentColor"/><rect x="9.5" y="2.5" width="3" height="11" rx="1.2" fill="currentColor"/></svg>';
@@ -28,7 +29,7 @@ const canSave = Boolean(window.orca?.files?.saveAs);
 
 let state = loadState();
 let clock = 0;
-let playing = true;
+let playing = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 let raf = 0;
 let lastTs = 0;
 let reaction = null;
@@ -38,6 +39,8 @@ let lastRender = 0;
 let stageSignature = '';
 let stageEls = null;
 let tileSignature = '';
+let gaze = { x: 0, y: 0 };
+let gazeTarget = { x: 0, y: 0 };
 
 function loadState() {
   let stored;
@@ -58,11 +61,12 @@ function clamp01(value) {
 }
 
 function frameOptions() {
-  if (!reaction) return { reaction: null, p: 0, locale: i18n.locale };
+  const base = { locale: i18n.locale, gaze: { ...gaze } };
+  if (!reaction) return { ...base, reaction: null, p: 0 };
   return {
+    ...base,
     reaction: reaction.id,
-    p: clamp01((clock - reaction.start) / reaction.duration),
-    locale: i18n.locale
+    p: clamp01((clock - reaction.start) / reaction.duration)
   };
 }
 
@@ -74,7 +78,7 @@ function applyStaticTranslations() {
 }
 
 function staticSignature() {
-  return [state.shape, state.texture, state.color, state.eyeColor, state.mouthColor,
+  return [state.shape, state.texture, state.faceStyle, state.color, state.eyeColor, state.mouthColor,
     state.background, state.custom, state.frame, state.size].join('|');
 }
 
@@ -123,6 +127,8 @@ function loop(now) {
   const delta = lastTs ? Math.min(0.1, (now - lastTs) / 1000) : 0;
   lastTs = now;
   clock += delta;
+  gaze.x += (gazeTarget.x - gaze.x) * 0.22;
+  gaze.y += (gazeTarget.y - gaze.y) * 0.22;
   if (reaction && clock - reaction.start >= reaction.duration) finishReaction();
   // 30 fps keeps the live preview light on battery; patching only moves the face and body.
   if (now - lastRender >= 30) {
@@ -181,7 +187,7 @@ function triggerReaction(id) {
 }
 
 function renderTiles() {
-  const signature = [state.color, state.texture, state.shape, state.eyeColor, state.mouthColor].join('|');
+  const signature = [state.color, state.texture, state.shape, state.faceStyle, state.eyeColor, state.mouthColor].join('|');
   if (signature === tileSignature) return;
   tileSignature = signature;
   for (const button of document.querySelectorAll('[data-shape]')) {
@@ -189,6 +195,7 @@ function renderTiles() {
       ...defaults,
       shape: button.dataset.shape,
       texture: state.texture,
+      faceStyle: state.faceStyle,
       color: state.color,
       eyeColor: state.eyeColor,
       mouthColor: state.mouthColor,
@@ -203,6 +210,7 @@ function renderTiles() {
       ...defaults,
       shape: state.shape,
       texture: button.dataset.texture,
+      faceStyle: state.faceStyle,
       color: state.color,
       eyeColor: state.eyeColor,
       mouthColor: state.mouthColor,
@@ -252,6 +260,9 @@ function syncUi() {
   for (const b of document.querySelectorAll('[data-style]')) {
     const style = STYLE_PRESETS.find(s => s.id === b.dataset.style);
     b.setAttribute('aria-pressed', String(Boolean(style) && styleMatches(style.patch)));
+  }
+  for (const b of document.querySelectorAll('[data-face-style]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.faceStyle === state.faceStyle));
   }
   $('size').value = String(state.size);
   $('picker').value = state.color;
@@ -408,6 +419,15 @@ function buildControls() {
   transparent.onclick = () => choose({ background: 'transparent' });
   $('swatches').append(transparent);
 
+  for (const id of Object.keys(faceStyles)) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.faceStyle = id;
+    button.textContent = i18n.faceStyle(id);
+    button.onclick = () => choose({ faceStyle: id });
+    $('face-styles').append(button);
+  }
+
   for (const [key, hex] of Object.entries(FACE_HEX)) {
     const name = i18n.facePreset(key);
     const button = document.createElement('button');
@@ -446,16 +466,53 @@ function buildControls() {
   }
   $('size').onchange = () => choose({ size: Number($('size').value) });
   $('toggle-play').onclick = () => setPlaying(!playing);
-  $('stage').onclick = () => {
+  const stage = $('stage');
+  stage.onclick = () => {
     const ids = Object.keys(reactions).filter(id => id !== lastReaction);
     triggerReaction(ids[Math.floor(Math.random() * ids.length)]);
   };
+  stage.addEventListener('pointermove', event => {
+    const rect = stage.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
+    const ny = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
+    gazeTarget = {
+      x: Math.max(-1, Math.min(1, nx * 1.15)),
+      y: Math.max(-1, Math.min(1, ny * 1.15))
+    };
+    if (!playing) {
+      gaze = { ...gazeTarget };
+      renderNow();
+    }
+  });
+  stage.addEventListener('pointerleave', () => {
+    gazeTarget = { x: 0, y: 0 };
+    if (!playing) {
+      gaze = { x: 0, y: 0 };
+      renderNow();
+    }
+  });
   $('reset').onclick = () => choose({ ...defaults });
   $('shuffle').onclick = () => {
     const candidates = STYLE_PRESETS.filter(style => !styleMatches(style.patch));
     const pool = candidates.length ? candidates : STYLE_PRESETS;
     applyStyle(pool[Math.floor(Math.random() * pool.length)].id);
   };
+  $('name-generate').onclick = () => {
+    const input = $('bot-name');
+    const name = input.value.trim();
+    if (!name) {
+      input.focus();
+      return;
+    }
+    choose(avatarFromName(name));
+  };
+  $('bot-name').addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      $('name-generate').click();
+    }
+  });
 
   $('picker').oninput = () => choose({ color: normalizeHex($('picker').value) ?? state.color });
   $('hex').oninput = () => {
@@ -612,7 +669,7 @@ function start() {
   if (!canSave) status.textContent = t('status.noSave');
   syncUi();
   renderNow();
-  schedule();
+  if (playing) schedule();
 }
 
 try {

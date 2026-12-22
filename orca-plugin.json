@@ -2,8 +2,8 @@
   "manifestVersion": 2,
   "id": "bot-blobs",
   "name": "Bot Blobs",
-  "version": "1.1.0",
-  "description": "Bot avatars in 5 textures and 6 shapes: ready-made styles, body, eye and mouth colors with a contrast warning, 6 animated states, 5 reactions, and PNG or SVG export. UI in English and Portuguese.",
+  "version": "1.2.0",
+  "description": "Animated bot avatars in 5 textures, 6 shapes and 4 face styles: deterministic avatars from a bot name, ready-made styles, editable eye and mouth colors with a contrast warning, cursor-aware eyes, 6 states, 5 reactions, PNG or SVG export, in English and Portuguese.",
   "author": {
     "name": "Guilherme Hirsch",
     "url": "https://github.com/guihirsch"

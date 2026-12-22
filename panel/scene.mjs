@@ -20,6 +20,13 @@ export const textures = {
   clay: 'Massinha'
 };
 
+export const faceStyles = {
+  classic: { name: 'Clássico' },
+  round: { name: 'Redondo' },
+  pixel: { name: 'Pixel' },
+  cheeky: { name: 'Travesso' }
+};
+
 export const states = {
   idle: 'Parado',
   listening: 'Ouvindo',
@@ -74,6 +81,7 @@ export const gradients = {
 export const defaults = Object.freeze({
   shape: 'ball',
   texture: 'gloss',
+  faceStyle: 'classic',
   color: '#2F8BFF',
   eyeColor: 'auto',
   mouthColor: 'auto',
@@ -323,6 +331,7 @@ export function preferences(raw) {
   return {
     shape: Object.hasOwn(shapes, v.shape) ? v.shape : defaults.shape,
     texture: Object.hasOwn(textures, v.texture) ? v.texture : defaults.texture,
+    faceStyle: Object.hasOwn(faceStyles, v.faceStyle) ? v.faceStyle : defaults.faceStyle,
     color: normalizeHex(v.color) ?? defaults.color,
     eyeColor: normalizeHex(v.eyeColor) ?? defaults.eyeColor,
     mouthColor: normalizeHex(v.mouthColor) ?? defaults.mouthColor,
@@ -700,24 +709,57 @@ function strokeAttrs(f, width = 13) {
     '" stroke-linecap="round" stroke-linejoin="round"';
 }
 
+function eyeMarkup(cx, cy, rx, ry, attrs, style) {
+  if (style === 'pixel') {
+    const radius = Math.min(rx, ry) * 0.38;
+    return '<rect x="' + fmt(cx - rx) + '" y="' + fmt(cy - ry) + '" width="' + fmt(rx * 2) +
+      '" height="' + fmt(ry * 2) + '" rx="' + fmt(radius) + '" ' + attrs + '/>';
+  }
+  return '<ellipse cx="' + fmt(cx) + '" cy="' + fmt(cy) + '" rx="' + fmt(rx) + '" ry="' + fmt(ry) + '" ' + attrs + '/>';
+}
+
 function eyeSocket(cx, cy, rx, ry, f) {
   if (!f.socket) return '';
-  return '<ellipse cx="' + fmt(cx) + '" cy="' + fmt(cy + 5) + '" rx="' + fmt(rx + 11) + '" ry="' + fmt(ry + 11) +
-    '" fill="' + f.socket + '" opacity="0.45"/>';
+  return eyeMarkup(cx, cy + 5, rx + 11, ry + 11, 'fill="' + f.socket + '" opacity="0.45"', f.face);
+}
+
+function browMarkup(f, dy = 0) {
+  if (f.face !== 'cheeky') return '';
+  const base = EYE_Y + dy - 81;
+  return '<path d="M -112 ' + fmt(base + 6) + ' Q -80 ' + fmt(base - 12) + ' -46 ' + fmt(base - 2) +
+    '" ' + strokeAttrs(f, 9) + '/>' +
+    '<path d="M 46 ' + fmt(base - 4) + ' Q 80 ' + fmt(base - 19) + ' 112 ' + fmt(base + 8) +
+    '" ' + strokeAttrs(f, 9) + '/>';
+}
+
+function cheekBlush(f) {
+  if (!f.blush) return '';
+  return '<ellipse cx="-120" cy="46" rx="30" ry="16" fill="#FF6B9A" opacity="0.3"/>' +
+    '<ellipse cx="120" cy="46" rx="30" ry="16" fill="#FF6B9A" opacity="0.3"/>';
+}
+
+function gazeShift(f, factor = 1) {
+  return {
+    x: (f.gaze?.x ?? 0) * 10 * factor,
+    y: (f.gaze?.y ?? 0) * 6 * factor
+  };
 }
 
 function eyesOpen(dx, dy, rx, ry, f) {
-  const lx = EYE_L + dx;
-  const rxx = EYE_R + dx;
-  const cy = EYE_Y + dy;
+  const style = f.face ?? 'classic';
+  if (style === 'round') { rx *= 1.18; ry *= 0.9; }
+  else if (style === 'cheeky') { rx *= 1.06; ry *= 0.94; }
+  const shift = gazeShift(f);
+  const lx = EYE_L + dx + shift.x;
+  const rxx = EYE_R + dx + shift.x;
+  const cy = EYE_Y + dy + shift.y;
   const eye = cx => {
     let out = eyeSocket(cx, cy, rx, ry, f) +
-      '<ellipse cx="' + fmt(cx) + '" cy="' + fmt(cy) + '" rx="' + fmt(rx) + '" ry="' + fmt(ry) +
-      '" fill="' + f.fill + '"/>';
+      eyeMarkup(cx, cy, rx, ry, 'fill="' + f.fill + '"', style);
     if (f.yarn) {
       // Felted yarn disc: ragged loops around the edge and two stitched curls inside.
-      out += '<ellipse cx="' + fmt(cx) + '" cy="' + fmt(cy) + '" rx="' + fmt(rx + 3.5) + '" ry="' + fmt(ry + 3.5) +
-        '" fill="none" stroke="' + f.fill + '" stroke-width="3.4" stroke-dasharray="1.5 5.5" stroke-linecap="round" opacity="0.9"/>' +
+      out += eyeMarkup(cx, cy, rx + 3.5, ry + 3.5,
+        'fill="none" stroke="' + f.fill + '" stroke-width="3.4" stroke-dasharray="1.5 5.5" stroke-linecap="round" opacity="0.9"', style) +
         '<path d="M ' + fmt(cx - rx * 0.56) + ' ' + fmt(cy - ry * 0.14) + ' Q ' + fmt(cx - rx * 0.14) + ' ' +
         fmt(cy - ry * 0.52) + ' ' + fmt(cx + rx * 0.5) + ' ' + fmt(cy - ry * 0.18) +
         '" fill="none" stroke="' + f.yarnStitch + '" stroke-width="2.8" stroke-linecap="round" opacity="0.85"/>' +
@@ -727,23 +769,31 @@ function eyesOpen(dx, dy, rx, ry, f) {
     }
     return out;
   };
-  return eye(lx) + eye(rxx);
+  return eye(lx) + eye(rxx) + browMarkup(f, dy + shift.y);
 }
 
 function eyesClosed(dy, f) {
-  const y = EYE_Y + dy;
-  return '<path d="M ' + fmt(EYE_L - 28) + ' ' + fmt(y) + ' Q ' + fmt(EYE_L) + ' ' + fmt(y + 24) + ' ' +
-    fmt(EYE_L + 28) + ' ' + fmt(y) + '" ' + strokeAttrs(f) + '/>' +
-    '<path d="M ' + fmt(EYE_R - 28) + ' ' + fmt(y) + ' Q ' + fmt(EYE_R) + ' ' + fmt(y + 24) + ' ' +
-    fmt(EYE_R + 28) + ' ' + fmt(y) + '" ' + strokeAttrs(f) + '/>';
+  const shift = gazeShift(f, 0.6);
+  const y = EYE_Y + dy + shift.y;
+  const left = EYE_L + shift.x;
+  const right = EYE_R + shift.x;
+  return '<path d="M ' + fmt(left - 28) + ' ' + fmt(y) + ' Q ' + fmt(left) + ' ' + fmt(y + 24) + ' ' +
+    fmt(left + 28) + ' ' + fmt(y) + '" ' + strokeAttrs(f) + '/>' +
+    '<path d="M ' + fmt(right - 28) + ' ' + fmt(y) + ' Q ' + fmt(right) + ' ' + fmt(y + 24) + ' ' +
+    fmt(right + 28) + ' ' + fmt(y) + '" ' + strokeAttrs(f) + '/>' +
+    browMarkup(f, dy + shift.y);
 }
 
 function eyesHappy(dy, f) {
-  const y = EYE_Y + dy;
-  return '<path d="M ' + fmt(EYE_L - 28) + ' ' + fmt(y) + ' Q ' + fmt(EYE_L) + ' ' + fmt(y - 32) + ' ' +
-    fmt(EYE_L + 28) + ' ' + fmt(y) + '" ' + strokeAttrs(f) + '/>' +
-    '<path d="M ' + fmt(EYE_R - 28) + ' ' + fmt(y) + ' Q ' + fmt(EYE_R) + ' ' + fmt(y - 32) + ' ' +
-    fmt(EYE_R + 28) + ' ' + fmt(y) + '" ' + strokeAttrs(f) + '/>';
+  const shift = gazeShift(f, 0.6);
+  const y = EYE_Y + dy + shift.y;
+  const left = EYE_L + shift.x;
+  const right = EYE_R + shift.x;
+  return '<path d="M ' + fmt(left - 28) + ' ' + fmt(y) + ' Q ' + fmt(left) + ' ' + fmt(y - 32) + ' ' +
+    fmt(left + 28) + ' ' + fmt(y) + '" ' + strokeAttrs(f) + '/>' +
+    '<path d="M ' + fmt(right - 28) + ' ' + fmt(y) + ' Q ' + fmt(right) + ' ' + fmt(y - 32) + ' ' +
+    fmt(right + 28) + ' ' + fmt(y) + '" ' + strokeAttrs(f) + '/>' +
+    browMarkup(f, dy + shift.y);
 }
 
 function smile(dy, width, depth, f) {
@@ -948,12 +998,57 @@ export function suggestFaceColor(color) {
   return best;
 }
 
+function nameHash(text) {
+  let hash = 2166136261 >>> 0;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619) >>> 0;
+  }
+  return hash >>> 0 || 1;
+}
+
+// Deterministic avatar from a bot name: the same name always gets the same character.
+export function avatarFromName(name) {
+  const key = String(name ?? '').trim().toLowerCase();
+  if (!key) throw new Error('Empty name');
+  let state = nameHash(key);
+  const next = count => {
+    state ^= state << 13;
+    state >>>= 0;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    state >>>= 0;
+    return state % count;
+  };
+  const shapeIds = Object.keys(shapes);
+  const textureIds = Object.keys(textures);
+  const faceIds = Object.keys(faceStyles);
+  const backgroundIds = [...Object.keys(solids), ...Object.keys(gradients)];
+  const shape = shapeIds[next(shapeIds.length)];
+  const texture = textureIds[next(textureIds.length)];
+  const faceStyle = faceIds[next(faceIds.length)];
+  const color = colors[next(colors.length)][1];
+  const background = backgroundIds[next(backgroundIds.length)];
+  const draft = { ...defaults, shape, texture, faceStyle, color, background, eyeColor: 'auto', mouthColor: 'auto' };
+  if (faceContrast(draft).eye < 2.5) {
+    const suggestion = suggestFaceColor(color);
+    draft.eyeColor = suggestion;
+    draft.mouthColor = suggestion;
+  }
+  return {
+    shape, texture, faceStyle, color, background,
+    eyeColor: draft.eyeColor, mouthColor: draft.mouthColor, frame: 'rounded'
+  };
+}
+
 function prepare(settings, options = {}) {
   if (!settings || typeof settings !== 'object') throw new Error('Invalid settings');
   const { shape, color, background, frame = 'rounded', size = 512, state } = settings;
   const texture = settings.texture ?? defaults.texture;
+  const faceStyle = settings.faceStyle ?? defaults.faceStyle;
   if (!Object.hasOwn(shapes, shape)) throw new Error('Invalid shape');
   if (!Object.hasOwn(textures, texture)) throw new Error('Invalid texture');
+  if (!Object.hasOwn(faceStyles, faceStyle)) throw new Error('Invalid face style');
   const base = normalizeHex(color);
   if (!base) throw new Error('Invalid colour');
   if (!Object.hasOwn(states, state)) throw new Error('Invalid state');
@@ -964,8 +1059,12 @@ function prepare(settings, options = {}) {
   if (reaction !== null && !Object.hasOwn(reactions, reaction)) throw new Error('Invalid reaction');
   const p = clamp01(Number.isFinite(options.p) ? options.p : 0);
   const t = Number.isFinite(options.t) ? options.t : 0;
+  const gaze = {
+    x: clamp01(((Number.isFinite(options.gaze?.x) ? options.gaze.x : 0) + 1) / 2) * 2 - 1,
+    y: clamp01(((Number.isFinite(options.gaze?.y) ? options.gaze.y : 0) + 1) / 2) * 2 - 1
+  };
   return {
-    shape, texture, color, base, background, frame, size, state, reaction, p, t, bg,
+    shape, texture, faceStyle, color, base, background, frame, size, state, reaction, p, t, bg, gaze,
     titleOverride: options.title
   };
 }
@@ -983,14 +1082,14 @@ function paletteFor(texture, base, bg) {
   };
 }
 
-function faceStylesFor(texture, base, settings) {
+function faceStylesFor(texture, base, settings, faceStyle) {
   const autoHex = autoFaceHex(texture, base);
   const customEye = normalizeHex(settings.eyeColor);
   const customMouth = normalizeHex(settings.mouthColor);
   const styleFor = (hex, custom, isEye) => {
     // Glossy and clay bodies keep the soft white gradient when the colour is automatic.
     if (!custom && (texture === 'gloss' || texture === 'clay')) {
-      return { fill: 'url(#eyeFill)', stroke: '#FFFFFF', socket: null };
+      return { fill: 'url(#eyeFill)', stroke: '#FFFFFF', socket: null, face: faceStyle, blush: faceStyle === 'cheeky' };
     }
     const darkInk = luminance(hex) < 0.55;
     return {
@@ -998,7 +1097,9 @@ function faceStylesFor(texture, base, settings) {
       stroke: hex,
       socket: texture === 'plush' ? darken(base, 0.55) : null,
       yarn: isEye && texture === 'plush',
-      yarnStitch: darkInk ? lighten(hex, 0.28) : darken(hex, 0.24)
+      yarnStitch: darkInk ? lighten(hex, 0.28) : darken(hex, 0.24),
+      face: faceStyle,
+      blush: faceStyle === 'cheeky'
     };
   };
   return {
@@ -1059,11 +1160,12 @@ function motionFor(state, t, reaction, p) {
   return { bob, tilt, sx, sy };
 }
 
-function faceMarkup(state, reaction, p, t, f, fm) {
+function faceCore(state, reaction, p, t, f, fm) {
   if (reaction === 'heart') {
     const s = 1.25 + 0.1 * Math.sin(p * Math.PI);
-    return '<g transform="translate(' + EYE_L + ' ' + (EYE_Y + 2) + ') scale(' + fmt(s) + ')"><path d="' + HEART + '" fill="' + f.fill + '"/></g>' +
-      '<g transform="translate(' + EYE_R + ' ' + (EYE_Y + 2) + ') scale(' + fmt(s) + ')"><path d="' + HEART + '" fill="' + f.fill + '"/></g>' +
+    const shift = gazeShift(f, 0.8);
+    return '<g transform="translate(' + fmt(EYE_L + shift.x) + ' ' + fmt(EYE_Y + 2 + shift.y) + ') scale(' + fmt(s) + ')"><path d="' + HEART + '" fill="' + f.fill + '"/></g>' +
+      '<g transform="translate(' + fmt(EYE_R + shift.x) + ' ' + fmt(EYE_Y + 2 + shift.y) + ') scale(' + fmt(s) + ')"><path d="' + HEART + '" fill="' + f.fill + '"/></g>' +
       smile(0, 28, 30, fm);
   }
   if (reaction === 'laugh') return eyesHappy(4, f) + openMouth(0, 40, 62, fm);
@@ -1107,11 +1209,17 @@ function faceMarkup(state, reaction, p, t, f, fm) {
   return '';
 }
 
+function faceMarkup(state, reaction, p, t, f, fm) {
+  return cheekBlush(f) + faceCore(state, reaction, p, t, f, fm);
+}
+
 function frameFor(settings, options = {}) {
   const prep = prepare(settings, options);
-  const { shape, texture, base, state, reaction, p, t, bg } = prep;
+  const { shape, texture, faceStyle, base, state, reaction, p, t, bg, gaze } = prep;
   const pal = paletteFor(texture, base, bg);
-  const { fEye, fMouth } = faceStylesFor(texture, base, settings);
+  const { fEye, fMouth } = faceStylesFor(texture, base, settings, faceStyle);
+  fEye.gaze = gaze;
+  fMouth.gaze = gaze;
   const motion = motionFor(state, t, reaction, p);
   const face = faceMarkup(state, reaction, p, t, fEye, fMouth);
   const overlay = reaction

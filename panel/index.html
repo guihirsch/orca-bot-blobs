@@ -45,6 +45,11 @@
 
     <section>
       <h2><span data-i18n="section.styles">Estilos</span> <small><button type="button" id="shuffle" class="link-btn" data-i18n="shuffle" data-i18n-title="shuffle.title" title="Aplicar um estilo aleatório">Sortear</button></small></h2>
+      <div class="name-row">
+        <label for="bot-name" data-i18n="name.label">Nome do bot</label>
+        <input id="bot-name" type="text" placeholder="Ex.: Orca, Escritório" data-i18n-placeholder="name.placeholder" autocomplete="off" spellcheck="false">
+        <button type="button" id="name-generate" data-i18n="name.generate" data-i18n-title="name.title" title="Gerar avatar determinístico pelo nome do bot">Gerar</button>
+      </div>
       <div id="styles" class="style-strip" role="group" aria-label="Estilos prontos" data-i18n-aria-label="aria.styles"></div>
     </section>
 
@@ -71,6 +76,7 @@
 
     <section>
       <h2><span data-i18n="section.face">Rosto</span> <small id="face-summary">segue a textura</small></h2>
+      <div id="face-styles" class="chips cols-4 face-styles" role="group" aria-label="Estilos do rosto" data-i18n-aria-label="aria.faceStyles"></div>
       <div class="face-presets">
         <div id="face-presets" class="swatches" role="group" aria-label="Cores prontas para olhos e boca" data-i18n-aria-label="face.presets.aria"></div>
         <button type="button" id="face-auto" class="link-btn" data-i18n="face.autoAll" data-i18n-title="face.autoAll.title" title="Voltar olhos e boca ao automático">Automático</button>

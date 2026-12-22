@@ -42,7 +42,7 @@ test('both locales define every message, label and HTML translation key', () => 
     for (const key of keys) assert.ok(i18n.t(key).length > 0, locale + ' empty ' + key);
     for (const category of Object.keys(LABELS)) {
       for (const id of Object.keys(LABELS[category])) {
-        const value = i18n[category === 'faces' ? 'facePreset' : category === 'styles' ? 'style' : category === 'colors' ? 'color' : category === 'backgrounds' ? 'background' : category.slice(0, -1)](id);
+        const value = i18n[category === 'faces' ? 'facePreset' : category === 'styles' ? 'style' : category === 'faceStyles' ? 'faceStyle' : category === 'colors' ? 'color' : category === 'backgrounds' ? 'background' : category.slice(0, -1)](id);
         assert.ok(value && value !== id, locale + ' label ' + category + '.' + id);
       }
     }
