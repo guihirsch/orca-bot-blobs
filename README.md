@@ -16,22 +16,22 @@ O Orca mostra o repositório, o autor e o acesso pedido (só um painel isolado, 
 
 ## O que faz
 
-- **6 formas:** Bola, Cubo, Ovo, Ameba, Coração e Estrela.
-- **Estilos prontos:** 6 combinações de um clique (Azul Brilhante, Rosa Pelúcia, Verde Massinha, Vidro Ciano, Coral Fosco, Roxo Neon), botão **Sortear** e **Redefinir** para voltar ao padrão.
-- **Avatar pelo nome do bot:** digite o nome (ex.: “Orca”, “Escritório”) e clique em **Gerar**; o mesmo nome sempre gera o mesmo avatar (forma, textura, estilo de rosto, cor e fundo determinísticos) e nomes diferentes geram personagens diferentes, já com contraste de rosto garantido. Ideia inspirada no [Winkfold](https://winkfold.akoder.xyz) (MIT), com implementação própria.
-- **4 estilos de rosto:** Clássico (olhos em pílula), Redondo (olhos maiores), Pixel (olhos quadradinhos) e Travesso (sobrancelhas e bochechas rosadas), combináveis com qualquer forma, textura, cor e cor de olhos/boca.
+- **6 formas clássicas:** Bola, Cubo (Squircle), Ovo, Ameba, Coração e Estrela — agora acompanhadas de **5 formas macias:** Nuvem, Flor, Trevo, Fantasma e Triângulo, todas gordinhas e arredondadas para o acabamento 3D.
+- **6 estilos prontos 3D macios sobre fundo Meia-noite:** Squircle Menta (feijão), Nuvem Rosa (pontos), Trevo Pêssego (feijão), Flor Lavanda (pontos), Fantasma Turquesa (feijão) e Triângulo Coral (feijão), além de **Sortear** e **Redefinir**. O padrão do plugin e o botão Redefinir abrem em Soft 3D + Nuvem + Feijão + verde-menta + fundo Meia-noite.
+- **Avatar pelo nome do bot:** digite o nome (ex.: “Orca”, “Escritório”, “Axis Coordenação”) e clique em **Gerar**; o mesmo nome sempre gera o mesmo avatar e nomes diferentes geram personagens variados. Todo avatar gerado usa a textura **Soft 3D**, formas novas (Nuvem, Flor, Trevo, Fantasma, Triângulo, Bola ou Ameba), rostos Feijão ou Pontos, cores pastel e fundo Meia-noite ou Grafite, sempre com contraste de rosto garantido. Ideia inspirada no [Winkfold](https://winkfold.akoder.xyz) (MIT), com implementação própria.
+- **6 estilos de rosto:** Clássico (olhos em pílula), Feijão (dois olhos altos em cápsula, sem boca parada — boca só em fala/reações), Pontos (três pontos escuros lado a lado, como a referência; o ponto central vira boca na fala e some ao dormir), Redondo, Pixel e Travesso, combináveis com qualquer forma, textura, cor e cor de olhos/boca.
 - **Olhos que seguem o cursor:** na prévia, os olhos acompanham o ponteiro com suavidade (e voltam ao centro quando ele sai); pausar mantém o olhar. A opção de sistema *reduzir movimento* abre o painel pausado e desliga as transições.
-- **5 texturas:** Brilhante (gel glossy), **Pelúcia** (lã feltrada à agulha: fios encaracolados densos em três escalas, silhueta levemente irregular, halo de fios soltos nas bordas, sombreamento fosco e olhos de feltro costurados — creme nos corpos coloridos, escuros nos muito claros), Vidro (translúcido com reflexos e aro grosso), Fosco (chapado) e Massinha (argila fosca com grão fino). As texturas Fosco, Pelúcia e Vidro são inspiradas nos materiais do Open Bot Avatar (MIT); a Pelúcia segue o visual felpudo/needle-felted dos personagens do OpenBot ([openbot.run](https://openbot.run/pt)). Implementação própria em SVG.
-- **Cor livre:** 8 cores prontas, seletor de cor e campo hex (aceita 3 ou 6 dígitos) para o corpo.
-- **Rosto editável:** cor dos olhos e da boca separadamente, com opção **Auto** (segue a textura: branco no Brilhante/Massinha, creme ou escuro na Pelúcia, tinta escura no Vidro/Fosco), 4 cores prontas que aplicam aos dois e campo hex para cada um. Quando o contraste com o corpo fica baixo, aparece um aviso com botão **Sugerir cor**.
+- **6 texturas:** **Soft 3D** (silicone/gel 3D macio: gradiente de volume, luz superior difusa, bisel interno com brilho de borda, reflexo suave, sombra de contato, grão fino sutil e olhos de borda levemente suave — textura principal e padrão), Brilhante (gel glossy), **Pelúcia** (lã feltrada à agulha: fios encaracolados densos em três escalas, silhueta levemente irregular, halo de fios soltos nas bordas, sombreamento fosco e olhos de feltro costurados — creme nos corpos coloridos, escuros nos muito claros), Vidro (translúcido com reflexos e aro grosso), Fosco (chapado) e Massinha (argila fosca com grão fino). As texturas Fosco, Pelúcia e Vidro são inspiradas nos materiais do Open Bot Avatar (MIT); a Pelúcia segue o visual felpudo/needle-felted dos personagens do OpenBot ([openbot.run](https://openbot.run/pt)). Implementação própria em SVG, sem dependências nem assets externos.
+- **Cor livre:** 14 cores prontas (incluindo Menta, Rosa Pastel, Pêssego, Lavanda, Turquesa e Coral inspiradas na referência), seletor de cor e campo hex (aceita 3 ou 6 dígitos) para o corpo.
+- **Rosto editável:** cor dos olhos e da boca separadamente, com opção **Auto** (segue a textura: tinta escura azul-marinho `#0D1828` em corpos claros e creme em corpos escuros no Soft 3D; branco no Brilhante/Massinha; creme ou escuro na Pelúcia; tinta escura no Vidro/Fosco), 4 cores prontas que aplicam aos dois e campo hex para cada um. Quando o contraste com o corpo fica baixo, aparece um aviso com botão **Sugerir cor**.
 - **6 estados animados:** Parado (pisca), Ouvindo (ondas), Pensando (bolinhas), Falando (boca mexe), Buscando (olhos varrem e arco gira), Dormindo (olhos fechados e Zzz).
 - **5 reações:** Coração, Riso, Uau, Festa e Tontura. Clique no bot da prévia para sortear uma.
-- **Fundo:** 6 sólidos, 3 gradientes, cor personalizada e transparente.
+- **Fundo:** 6 sólidos (Meia-noite agora é quase preto, `#0B0D10`), 3 gradientes, cor personalizada e transparente.
 - **Exportação:** PNG em 512 px ou 1024 px, quadrado inteiro ou círculo com cantos transparentes, e também **SVG** vetorial. O arquivo guarda o quadro visível na hora do clique; pause para escolher uma pose específica.
 - **Ajustes lembrados:** forma, textura, cor do corpo, cores dos olhos e da boca, fundo, formato, tamanho e estado ficam salvos no armazenamento local do painel.
-- **Prévia leve:** a página monta o SVG pesado uma vez (defs, fios e padrões) e, a cada quadro, atualiza só o grupo animado (corpo, rosto, sombra e partículas).
+- **Prévia leve:** a página monta o SVG pesado uma vez (defs, grão, filtros e fios) e, a cada quadro, atualiza só o grupo animado (corpo, rosto, sombra e partículas); os filtros ficam estáticos na cena.
 - **Enquadramento cheio:** o SVG usa um recorte fechado ao redor do personagem (viewBox 680 de 1024), para o avatar exportado preencher o ícone do bot em tamanho parecido com os outros mascotes do Orca.
-- **Bilíngue:** a interface segue o idioma do Orca (`orca.locale`): português quando o Orca está em pt-BR/pt-PT e inglês nos demais idiomas.
+- **Bilíngue:** a interface segue o idioma do Orca (`orca.locale`): português quando o Orca está em pt-BR/pt-PT e inglês nos demais idiomas, com todos os nomes de formas, texturas, rostos, cores e estilos traduzidos.
 
 O plugin não pede nenhuma capability do Orca: usa só o painel isolado (`sandboxed-ui`) e o diálogo `orca.files.saveAs` para salvar o PNG ou o SVG.
 
@@ -61,7 +61,7 @@ orca plugin check . --json
 orca plugin shot local.bot-blobs --panel studio --width 380 --out /tmp/bot-blobs.png --json
 ```
 
-O ícone `assets/icon.png` sai do próprio `composeSvg`. A licença é MIT (`LICENSE`). `tests/visual.test.mjs` renderiza as 5 texturas e uma variação escura no Chrome headless e confere pixels de olho, boca, corpo e fundo; se o Chrome não estiver instalado, esse teste é pulado.
+O ícone `assets/icon.png` e a capa `docs/listing/cover.webp` saem do próprio `composeSvg`/dos 6 estilos prontos. A licença é MIT (`LICENSE`). `tests/visual.test.mjs` renderiza as 6 texturas, as 5 formas novas em Soft 3D, um corpo escuro com rosto creme e uma exportação de 1024 px no Chrome headless e confere volume, olhos, boca, fundo, enquadramento e pixels; se o Chrome não estiver instalado, esse teste é pulado.
 
 ---
 
@@ -83,20 +83,20 @@ Orca shows the repository, author and requested access (one sandboxed panel, no 
 
 ## Features
 
-- **6 shapes:** Ball, Cube, Egg, Blob, Heart and Star.
-- **6 ready styles:** Bright Blue, Plush Pink, Clay Green, Cyan Glass, Matte Coral and Neon Purple, plus **Shuffle** and **Reset**.
-- **Avatar from the bot name:** type a name (e.g. “Orca”, “Office”) and click **Generate**; the same name always yields the same avatar (shape, texture, face style, colour, background deterministic) while different names get different characters, with guaranteed face contrast. Idea inspired by [Winkfold](https://winkfold.akoder.xyz) (MIT), independently implemented.
-- **4 face styles:** Classic (pill eyes), Round (larger eyes), Pixel (small square eyes) and Cheeky (eyebrows and rosy cheeks), combinable with any shape, texture, colour and eye/mouth colour.
+- **6 classic shapes:** Ball, Cube (Squircle), Egg, Blob, Heart and Star — plus **5 soft shapes:** Cloud, Flower, Clover, Ghost and Triangle, all chubby and rounded for the 3D finish.
+- **6 ready soft 3D styles on a Midnight background:** Mint Squircle (bean), Pink Cloud (dots), Peach Clover (bean), Lavender Flower (dots), Turquoise Ghost (bean) and Coral Triangle (bean), plus **Shuffle** and **Reset**. The plugin default and Reset open on Soft 3D + Cloud + Bean + mint green + Midnight.
+- **Avatar from the bot name:** type a name (e.g. “Orca”, “Office”, “Axis Coordenação”) and click **Generate**; the same name always yields the same avatar and different names get varied characters. Every generated avatar uses the **Soft 3D** texture, new shapes (Cloud, Flower, Clover, Ghost, Triangle, Ball or Amoeba), Bean or Dots faces, pastel colours and a Midnight or Graphite background, always with guaranteed face contrast. Idea inspired by [Winkfold](https://winkfold.akoder.xyz) (MIT), independently implemented.
+- **6 face styles:** Classic (pill eyes), Bean (two tall capsule eyes, no mouth at rest — mouth only when talking or reacting), Dots (three dark dots in a row like the reference; the centre dot becomes the mouth while talking and hides while sleeping), Round, Pixel and Cheeky, combinable with any shape, texture, colour and eye/mouth colour.
 - **Cursor-aware eyes:** in the preview the eyes gently follow the pointer and return to centre when it leaves; pausing keeps the current gaze. The system *reduce motion* setting starts the panel paused and disables transitions.
-- **5 textures:** Glossy (jelly gloss), **Plush** (needle-felted wool with curled fibres at three scales, an irregular silhouette, loose fibre halo, matte shading and stitched felt eyes — cream on colourful bodies, dark on very light ones), Glass (translucent with highlights and a thick rim), Matte (flat) and Clay (matte clay with fine grain). Matte, Plush and Glass are inspired by Open Bot Avatar materials (MIT); Plush follows the needle-felted look of OpenBot characters ([openbot.run](https://openbot.run/en)). Original SVG implementation.
-- **Body colour:** 8 presets, colour picker and hex field (3 or 6 digits).
-- **Editable face:** separate eye and mouth colours with an **Auto** mode (follows the texture), 4 quick colours for both and a hex field for each. Low contrast against the body shows a warning with a **Suggest color** button.
+- **6 textures:** **Soft 3D** (soft silicone/gel 3D: volume gradient, diffuse top light, inner bevel with rim glow, soft sheen, contact shadow, subtle fine grain and slightly softened eye edges — the main, default texture), Glossy (jelly gloss), **Plush** (needle-felted wool with curled fibres at three scales, an irregular silhouette, loose fibre halo, matte shading and stitched felt eyes — cream on colourful bodies, dark on very light ones), Glass (translucent with highlights and a thick rim), Matte (flat) and Clay (matte clay with fine grain). Matte, Plush and Glass are inspired by Open Bot Avatar materials (MIT); Plush follows the needle-felted look of OpenBot characters ([openbot.run](https://openbot.run/en)). Original SVG implementation with no dependencies or external assets.
+- **Body colour:** 14 presets (including reference-inspired Mint, Pastel Pink, Peach, Lavender, Turquoise and Coral), colour picker and hex field (3 or 6 digits).
+- **Editable face:** separate eye and mouth colours with an **Auto** mode (follows the texture: dark navy ink `#0D1828` on light bodies and cream on dark bodies in Soft 3D; white in Glossy/Clay; cream or dark in Plush; dark ink in Glass/Matte), 4 quick colours for both and a hex field for each. Low contrast against the body shows a warning with a **Suggest color** button.
 - **6 animated states:** Idle (blink), Listening (ripples), Thinking (dots), Talking (moving mouth), Searching (scanning eyes and rotating arc), Sleeping (closed eyes and Zzz).
 - **5 reactions:** Heart, Laugh, Wow, Party and Dizzy. Click the preview bot to play a random one.
-- **Background:** 6 solids, 3 gradients, custom colour and transparent.
+- **Background:** 6 solids (Midnight is now near-black, `#0B0D10`), 3 gradients, custom colour and transparent.
 - **Export:** PNG at 512 or 1024 px, full square or circle with transparent corners, plus vector **SVG**. The file keeps the frame visible when you click save; pause to pick a specific pose.
-- **Bilingual UI:** follows Orca's language (`orca.locale`): English everywhere except Portuguese Orca locales, which get pt-BR.
-- **Light preview and full framing:** the heavy SVG is built once and only the animated group is patched per frame; a tight viewBox around the character makes exported avatars fill the bot icon like other Orca mascots.
+- **Bilingual UI:** follows Orca's language (`orca.locale`): English everywhere except Portuguese Orca locales, which get pt-BR, with every shape, texture, face, colour and style label translated.
+- **Light preview and full framing:** the heavy SVG is built once (defs, grain, filters and fibres) and only the animated group is patched per frame; filters stay static in the scene. A tight viewBox around the character makes exported avatars fill the bot icon like other Orca mascots.
 - **No capabilities:** sandboxed UI panel; saving uses only `orca.files.saveAs`.
 
 ## Use as a bot picture
@@ -115,4 +115,4 @@ orca plugin test . --json
 orca plugin check . --json
 ```
 
-The icon `assets/icon.png` comes from `composeSvg`. License: MIT (`LICENSE`). `tests/visual.test.mjs` renders every texture plus a dark variant in headless Chrome and checks eye, mouth, body, background and frame-fill pixels; it is skipped when Chrome is not installed.
+The icon `assets/icon.png` and cover `docs/listing/cover.webp` come from `composeSvg` and the six ready styles. License: MIT (`LICENSE`). `tests/visual.test.mjs` renders all 6 textures, the 5 new Soft 3D shapes, a dark body with a cream face and a 1024 px export in headless Chrome and checks volume, eyes, mouth, background, framing and pixels; it is skipped when Chrome is not installed.

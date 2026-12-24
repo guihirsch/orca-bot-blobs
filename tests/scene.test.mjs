@@ -6,6 +6,10 @@ import {
   shapes, textures, faceStyles, states, reactions, colors, solids, gradients, shapePath
 } from '../panel/scene.mjs';
 
+const INK = '#0D1828';
+const CREAM = '#F7F1E6';
+const PASTELS = ['#60CC8B', '#F06BA6', '#F29B47', '#8D68F4', '#57BFAD', '#EE7648'];
+
 function assertNoDuplicateAttributes(svg) {
   for (const match of svg.matchAll(/<[a-zA-Z][^>]*>/g)) {
     const tag = match[0];
@@ -28,20 +32,34 @@ test('preferences recover defaults from bad or partial records', () => {
   for (const raw of [null, 'not json', '[]', '42', '{"shape":"nope","texture":"veludo","faceStyle":"wat","eyeColor":"red","mouthColor":7,"background":"constructor","size":4096,"state":"x"}']) {
     assert.deepEqual(preferences(raw), defaults);
   }
+  assert.deepEqual(defaults, {
+    shape: 'cloud', texture: 'soft', faceStyle: 'bean', color: '#60CC8B', eyeColor: 'auto', mouthColor: 'auto',
+    background: 'noite', custom: '#B3DBF4', frame: 'rounded', size: 512, state: 'idle'
+  });
   const restored = preferences('{"shape":"blob","texture":"plush","faceStyle":"pixel","color":"abc","eyeColor":"f0a","mouthColor":"#123456","background":"custom","custom":"0f0","frame":"circle","size":1024,"state":"sleeping"}');
   assert.deepEqual(restored, {
     shape: 'blob', texture: 'plush', faceStyle: 'pixel', color: '#AABBCC', eyeColor: '#FF00AA', mouthColor: '#123456',
     background: 'custom', custom: '#00FF00', frame: 'circle', size: 1024, state: 'sleeping'
   });
-  assert.equal(preferences('{"shape":"blob"}').texture, 'gloss');
+  for (const shape of ['cloud', 'flower', 'clover', 'ghost', 'triangle']) {
+    assert.equal(preferences(JSON.stringify({ shape })).shape, shape);
+  }
+  for (const faceStyle of ['bean', 'dots']) {
+    assert.equal(preferences(JSON.stringify({ faceStyle })).faceStyle, faceStyle);
+  }
+  assert.equal(preferences('{"shape":"blob"}').texture, 'soft');
   assert.equal(preferences('{"shape":"blob"}').eyeColor, 'auto');
-  assert.equal(preferences('{"shape":"blob"}').faceStyle, 'classic');
+  assert.equal(preferences('{"shape":"blob"}').faceStyle, 'bean');
+  assert.equal(preferences('{"shape":"blob"}').background, 'noite');
 });
 
 test('every shape produces a distinct SVG and rejects unknown shapes', () => {
-  const rendered = Object.keys(shapes).map(shape => composeSvg({ ...defaults, shape }, { t: 0.5 }));
-  assert.equal(new Set(rendered).size, Object.keys(shapes).length);
-  assert.equal(new Set(Object.keys(shapes).map(shapePath)).size, Object.keys(shapes).length);
+  const svgShapes = Object.keys(shapes);
+  assert.equal(svgShapes.length, 11);
+  for (const shape of ['cloud', 'flower', 'clover', 'ghost', 'triangle']) assert.ok(svgShapes.includes(shape));
+  const rendered = svgShapes.map(shape => composeSvg({ ...defaults, shape }, { t: 0.5 }));
+  assert.equal(new Set(rendered).size, svgShapes.length);
+  assert.equal(new Set(svgShapes.map(shapePath)).size, svgShapes.length);
   for (const svg of rendered) {
     assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
     assert.ok(svg.includes('viewBox="172 168 680 680"'));
@@ -59,21 +77,39 @@ test('colour drives the gradients and rejects invalid colours', () => {
   assert.ok(red.includes('stop-color="#FF3B3B"'));
   assert.throws(() => composeSvg({ ...defaults, color: 'blue' }));
   for (const [name, hex] of colors) assert.ok(hex === normalizeHex(hex), name);
+  for (const hex of PASTELS) assert.ok(colors.some(([, value]) => value === hex), 'missing pastel colour ' + hex);
+  assert.ok(PASTELS.every(hex => colors.some(([, value]) => value === hex)));
 });
 
 test('all six states render differently and show their signature behaviour', () => {
+  for (const faceStyle of Object.keys(faceStyles)) {
+    const rendered = {};
+    for (const state of Object.keys(states)) {
+      rendered[state] = composeSvg({ ...defaults, faceStyle, state }, { t: 1.1 });
+      assertNoDuplicateAttributes(rendered[state]);
+    }
+    assert.equal(new Set(Object.values(rendered)).size, Object.keys(states).length, faceStyle + ' states should differ');
+  }
+  // Classic keeps the smile and talking mouth from v1; the new default (bean) has a capsule face.
   const rendered = {};
   for (const state of Object.keys(states)) {
-    rendered[state] = composeSvg({ ...defaults, state }, { t: 1.1 });
-    assertNoDuplicateAttributes(rendered[state]);
+    rendered[state] = composeSvg({ ...defaults, faceStyle: 'classic', state }, { t: 1.1 });
   }
-  assert.equal(new Set(Object.values(rendered)).size, Object.keys(states).length);
   assert.ok(rendered.listening.includes('stroke-width="10"') && rendered.listening.includes('<ellipse'));
   assert.ok(rendered.thinking.includes('<circle'));
   assert.ok(rendered.talking.includes('rx="23"'));
   assert.ok(rendered.searching.includes('stroke-dasharray="170'));
   assert.ok(rendered.sleeping.includes('M -16 -18 H 16 L -16 18 H 16'));
   assert.ok(rendered.idle.includes('Q 0 102'));
+
+  const beanIdle = composeSvg({ ...defaults, state: 'idle' }, { t: 1.1 });
+  assert.ok(beanIdle.includes('rx="31"'), 'bean eyes are capsule shaped');
+  const beanTalking = composeSvg({ ...defaults, state: 'talking' }, { t: 0, faceStyle: 'bean' });
+  assert.ok(beanTalking.includes('rx="23"'), 'bean draws a mouth when talking');
+  const beanIdleFrame = composeFrame({ ...defaults, faceStyle: 'bean', state: 'idle' }, { t: 0 });
+  assert.ok(beanIdleFrame.face.includes('<rect '), 'bean eyes use rounded rects');
+  assert.ok(!beanIdleFrame.face.includes('<path'), 'bean idle has no mouth path');
+  assert.ok(!beanIdleFrame.face.includes('<ellipse'), 'bean idle has no mouth ellipse');
 });
 
 test('all five reactions render differently and leave the base state', () => {
@@ -97,6 +133,7 @@ test('all five reactions render differently and leave the base state', () => {
 test('backgrounds, gradients, transparency and circle export behave', () => {
   const solid = composeSvg({ ...defaults, background: 'nevoa' });
   assert.ok(solid.includes('fill="#EEF3F9"'));
+  assert.ok(composeSvg(defaults).includes('fill="#0B0D10"'), 'noite is the near-black default');
   for (const [id, [, first, last]] of Object.entries(gradients)) {
     const svg = composeSvg({ ...defaults, background: id });
     assert.ok(svg.includes('linearGradient id="bgGrad"'));
@@ -127,18 +164,38 @@ test('title escapes XML and animation inputs are deterministic', () => {
 });
 
 test('every texture renders a distinct finish and rejects unknown textures', () => {
+  assert.equal(Object.keys(textures).length, 6);
+  assert.equal(defaults.texture, 'soft');
   const rendered = {};
   for (const texture of Object.keys(textures)) {
     rendered[texture] = composeSvg({ ...defaults, texture }, { t: 0.5 });
     assertNoDuplicateAttributes(rendered[texture]);
   }
   assert.equal(new Set(Object.values(rendered)).size, Object.keys(textures).length);
+
+  // Soft 3D: volume gradient, diffuse highlight, inner rim, grain and soft face filter.
+  assert.ok(rendered.soft.includes('id="softGrain"'), 'soft carries fine grain pattern');
+  assert.ok(rendered.soft.includes('id="softTop"'));
+  assert.ok(rendered.soft.includes('id="softBottom"'));
+  assert.ok(rendered.soft.includes('id="softEdge"'));
+  assert.ok(rendered.soft.includes('id="softRim"'));
+  assert.ok(rendered.soft.includes('id="softSheen"'));
+  assert.ok(rendered.soft.includes('id="softAura"'));
+  assert.ok(rendered.soft.includes('filter="url(#softFace)"'));
+  assert.ok(rendered.soft.includes('fill="url(#bodyFill)"'));
+  assert.ok(rendered.soft.includes('fill="url(#softTop)"'));
+  assert.ok(rendered.soft.includes('fill="url(#softBottom)"'));
+  assert.ok(rendered.soft.includes(`fill="${INK}"`), 'soft auto face uses dark ink on pastel bodies');
+  const darkSoft = composeSvg({ ...defaults, color: '#0B1524' });
+  assert.ok(darkSoft.includes(`fill="${CREAM}"`), 'soft auto face uses cream on dark bodies');
+  assert.ok(faceContrast({ ...defaults, color: '#0B1524' }).eye >= 4.5);
+
   for (const pattern of ['plushCurlsFine', 'plushCurlsMedium', 'plushCurlsMacro']) {
     assert.ok(rendered.plush.includes(pattern), 'plush should carry ' + pattern);
   }
   const woolPaths = (rendered.plush.match(/stroke-linecap="round" opacity="/g) || []).length;
   assert.ok(woolPaths > 300, 'plush should carry wispy wool fibres');
-  assert.ok(rendered.plush.includes('fill="#F7F1E6"'), 'colourful plush bodies use cream felt eyes');
+  assert.ok(rendered.plush.includes(`fill="${CREAM}"`), 'colourful plush bodies use cream felt eyes');
   assert.ok(composeSvg({ ...defaults, texture: 'plush', color: '#B9E937' }).includes('fill="#1E2836"'),
     'very light plush bodies use dark ink eyes');
   assert.ok(rendered.glass.includes('stop-opacity="0.72"'));
@@ -150,13 +207,15 @@ test('every texture renders a distinct finish and rejects unknown textures', () 
 });
 
 test('eye and mouth colours can be customised independently', () => {
-  const custom = composeSvg({ ...defaults, eyeColor: '#FF00AA', mouthColor: '#00FF00' });
+  const custom = composeSvg({ ...defaults, faceStyle: 'classic', eyeColor: '#FF00AA', mouthColor: '#00FF00' });
   assert.ok(custom.includes('fill="#FF00AA"'));
   assert.ok(custom.includes('stroke="#00FF00"'));
   assert.notEqual(custom, composeSvg(defaults));
   for (const texture of Object.keys(textures)) {
     for (const state of Object.keys(states)) {
-      const svg = composeSvg({ ...defaults, texture, state, eyeColor: '#123456', mouthColor: '#ABCDEF' }, { t: 0.9 });
+      const svg = composeSvg({
+        ...defaults, texture, faceStyle: 'classic', state, eyeColor: '#123456', mouthColor: '#ABCDEF'
+      }, { t: 0.9 });
       assertNoDuplicateAttributes(svg);
       if (state === 'sleeping') {
         assert.ok(svg.includes('stroke="#123456"'));
@@ -170,32 +229,46 @@ test('eye and mouth colours can be customised independently', () => {
   for (const reaction of Object.keys(reactions)) {
     const svg = composeSvg({ ...defaults, eyeColor: '#123456', mouthColor: '#ABCDEF' }, { reaction, p: 0.5 });
     assert.ok(svg.includes('#123456'));
+    assert.ok(svg.includes('#ABCDEF'));
     assertNoDuplicateAttributes(svg);
   }
-  assert.deepEqual(faceColors(defaults), { eye: '#FFFFFF', mouth: '#FFFFFF' });
-  assert.deepEqual(faceColors({ ...defaults, texture: 'plush' }), { eye: '#F7F1E6', mouth: '#F7F1E6' });
-  assert.deepEqual(faceColors({ ...defaults, texture: 'plush', eyeColor: '#123456' }), { eye: '#123456', mouth: '#F7F1E6' });
+  assert.deepEqual(faceColors(defaults), { eye: INK, mouth: INK });
+  assert.deepEqual(faceColors({ ...defaults, texture: 'soft', color: '#60CC8B' }), { eye: INK, mouth: INK });
+  assert.deepEqual(faceColors({ ...defaults, texture: 'soft', color: '#0B1524' }), { eye: CREAM, mouth: CREAM });
+  assert.deepEqual(faceColors({ ...defaults, texture: 'plush' }), { eye: CREAM, mouth: CREAM });
+  assert.deepEqual(faceColors({ ...defaults, texture: 'plush', eyeColor: '#123456' }), { eye: '#123456', mouth: CREAM });
   assert.deepEqual(faceColors({ ...defaults, texture: 'plush', color: '#B9E937' }), { eye: '#1E2836', mouth: '#1E2836' });
   assert.deepEqual(faceColors({ ...defaults, texture: 'glass' }), { eye: '#152232', mouth: '#152232' });
+  for (const color of PASTELS) {
+    const auto = faceColors({ ...defaults, texture: 'soft', color });
+    assert.deepEqual(auto, { eye: INK, mouth: INK }, 'soft auto face on ' + color);
+    const contrast = faceContrast({ ...defaults, texture: 'soft', color });
+    assert.ok(contrast.eye >= 4.5 && contrast.mouth >= 4.5, color + ' soft auto contrast ' + contrast.eye.toFixed(2));
+  }
   // Invalid custom colours fall back to the automatic face.
   const fallback = composeSvg({ ...defaults, eyeColor: 'oops', mouthColor: 'zzz' });
   assert.equal(fallback, composeSvg(defaults));
 });
 
-test('six shapes including heart and star compose cleanly in every texture', () => {
-  assert.deepEqual(Object.keys(shapes), ['ball', 'cube', 'egg', 'blob', 'heart', 'star']);
+test('all eleven shapes compose cleanly in every texture', () => {
+  assert.deepEqual(Object.keys(shapes), ['ball', 'cube', 'egg', 'blob', 'heart', 'star', 'cloud', 'flower', 'clover', 'ghost', 'triangle']);
+  const paths = new Set();
   for (const shape of Object.keys(shapes)) {
+    paths.add(shapePath(shape));
     for (const texture of Object.keys(textures)) {
       const svg = composeSvg({
         ...defaults, shape, texture, eyeColor: '#FF00AA', mouthColor: '#00FF00'
       }, { t: 0.5 });
       assertNoDuplicateAttributes(svg);
       assert.ok(svg.includes('id="bb-body"'));
+      assert.ok(!svg.includes('undefined') && !svg.includes('NaN'), shape + '/' + texture + ' has invalid numbers');
     }
   }
+  assert.equal(paths.size, Object.keys(shapes).length);
 });
 
-test('face styles render distinct finishes and pixel eyes are rounded squares', () => {
+test('face styles render distinct finishes and the new bean and dots faces adapt states', () => {
+  assert.deepEqual(Object.keys(faceStyles), ['classic', 'bean', 'dots', 'round', 'pixel', 'cheeky']);
   const rendered = {};
   for (const faceStyle of Object.keys(faceStyles)) {
     rendered[faceStyle] = composeSvg({ ...defaults, faceStyle }, { t: 0 });
@@ -207,9 +280,29 @@ test('face styles render distinct finishes and pixel eyes are rounded squares', 
   assert.ok(rendered.cheeky.includes('stroke-width="9"'), 'cheeky style draws eyebrows');
   assert.ok(!rendered.classic.includes('#FF6B9A'));
   assert.throws(() => composeSvg({ ...defaults, faceStyle: 'wat' }));
+
+  const dotsIdle = composeFrame({ ...defaults, faceStyle: 'dots', state: 'idle' }, { t: 0 });
+  assert.equal((dotsIdle.face.match(/<ellipse /g) || []).length, 3, 'dots idle has three dots');
+  assert.ok(dotsIdle.face.includes('cx="-88"') && dotsIdle.face.includes('cx="0"') && dotsIdle.face.includes('cx="88"'));
+  const dotsTalking = composeFrame({ ...defaults, faceStyle: 'dots', state: 'talking' }, { t: 0.2 });
+  assert.ok(dotsTalking.face.includes('rx="29"'), 'dots animates the centre dot as a mouth while talking');
+  const dotsSleeping = composeFrame({ ...defaults, faceStyle: 'dots', state: 'sleeping' }, { t: 0.2 });
+  assert.ok(!dotsSleeping.face.includes('cx="0"'), 'dots hides the centre dot while sleeping');
+  const dotsWow = composeFrame({ ...defaults, faceStyle: 'dots' }, { reaction: 'wow', p: 0.5 });
+  assert.ok(dotsWow.face.includes('cy="78"'), 'dots reactions can show a mouth');
+  const beanSleeping = composeFrame({ ...defaults, faceStyle: 'bean', state: 'sleeping' }, { t: 0.2 });
+  assert.ok(!beanSleeping.face.includes('<rect '), 'bean closes its capsule eyes while sleeping');
+  const beanHeart = composeFrame({ ...defaults, faceStyle: 'bean' }, { reaction: 'heart', p: 0.5 });
+  assert.ok(beanHeart.face.includes('Q 0'), 'bean shows a smile on heart reaction');
+  const beanSearching = composeFrame({ ...defaults, faceStyle: 'bean', state: 'searching' }, { t: 0.2 });
+  assert.ok(beanSearching.face.includes('<rect '));
+
   for (const faceStyle of Object.keys(faceStyles)) {
     for (const reaction of Object.keys(reactions)) {
       assertNoDuplicateAttributes(composeSvg({ ...defaults, faceStyle }, { reaction, p: 0.5 }));
+    }
+    for (const shape of ['cloud', 'flower', 'clover', 'ghost', 'triangle']) {
+      assertNoDuplicateAttributes(composeSvg({ ...defaults, faceStyle, shape }, { t: 0.4 }));
     }
   }
 });
@@ -225,37 +318,58 @@ test('gaze shifts the eyes without changing the rest of the frame', () => {
   const frame = composeFrame({ ...defaults, faceStyle: 'round' }, { t: 0.5, gaze: { x: 0.4, y: -0.3 } });
   assert.ok(frame.face.includes('<ellipse'));
   assert.equal(composeFrame({ ...defaults }, { t: 0.5, gaze: { x: 0.4, y: -0.3 } }).face, composeFrame({ ...defaults }, { t: 0.5, gaze: { x: 0.4, y: -0.3 } }).face);
+  const dotsRight = composeFrame({ ...defaults, faceStyle: 'dots' }, { t: 0, gaze: { x: 1, y: 0 } });
+  assert.ok(dotsRight.face.includes('cx="-78"') || dotsRight.face.includes('cx="-77.9"'), 'dots eyes follow the cursor');
 });
 
-test('avatarFromName is deterministic and respects contrast', () => {
+test('avatarFromName is deterministic, always soft pastel and respects contrast', () => {
   const names = ['Orca', 'Escritório', 'Axis Coordenação', 'Axis Captação', 'Vagas', 'Orbee Coordenação', 'Casa', 'Geral', 'Viagem Ilhéus', 'Projeto Câmeras'];
   const seen = new Set();
+  const usedShapes = new Set();
+  const usedFaces = new Set();
+  const usedColors = new Set();
+  const usedBackgrounds = new Set();
   for (const name of names) {
     const result = avatarFromName(name);
     assert.deepEqual(avatarFromName(`  ${name.toUpperCase()}  `), result);
     assert.ok(Object.hasOwn(shapes, result.shape));
-    assert.ok(Object.hasOwn(textures, result.texture));
-    assert.ok(Object.hasOwn(faceStyles, result.faceStyle));
-    assert.ok(colors.some(([, hex]) => hex === result.color));
-    assert.ok(result.background in solids || result.background in gradients);
+    assert.equal(result.texture, 'soft');
+    assert.ok(['bean', 'dots'].includes(result.faceStyle));
+    assert.ok(PASTELS.includes(result.color), result.color);
+    assert.ok(result.background === 'noite' || result.background === 'grafite');
+    assert.equal(result.eyeColor, 'auto');
+    assert.equal(result.mouthColor, 'auto');
     const contrast = faceContrast({ ...defaults, ...result });
-    assert.ok(contrast.eye >= 2.5 && contrast.mouth >= 2.5, name + ' generated low contrast');
-    seen.add([result.shape, result.texture, result.faceStyle, result.color].join('|'));
+    assert.ok(contrast.eye >= 4.5 && contrast.mouth >= 4.5, name + ' generated low contrast ' + contrast.eye);
+    seen.add([result.shape, result.faceStyle, result.color].join('|'));
+    usedShapes.add(result.shape);
+    usedFaces.add(result.faceStyle);
+    usedColors.add(result.color);
+    usedBackgrounds.add(result.background);
   }
   assert.ok(seen.size >= 8, 'different names should yield varied avatars');
+  assert.ok(usedShapes.size >= 5, 'avatar shapes should vary');
+  for (const shape of ['cloud', 'flower', 'clover', 'ghost', 'triangle']) assert.ok(usedShapes.has(shape), 'new shape used: ' + shape);
+  assert.deepEqual([...usedFaces].sort(), ['bean', 'dots']);
+  assert.ok(usedColors.size >= 5, 'avatar colours should vary');
+  assert.ok(usedBackgrounds.has('noite'));
   assert.throws(() => avatarFromName('   '));
 });
 
 test('contrast helpers warn and suggest readable face colours', () => {
   assert.equal(contrastRatio('#FFFFFF', '#000000').toFixed(1), '21.0');
+  for (const color of PASTELS) {
+    const suggestion = suggestFaceColor(color);
+    assert.ok(contrastRatio(suggestion, color) >= 4.5, color + ' suggests ' + suggestion);
+  }
   for (const color of ['#2F8BFF', '#B9E937', '#0D1828', '#FF4F9D', '#272C36']) {
     const suggestion = suggestFaceColor(color);
     assert.ok(contrastRatio(suggestion, color) >= 4.5, color + ' suggests ' + suggestion);
   }
-  const low = faceContrast({ ...defaults, color: '#B9E937' });
+  const low = faceContrast({ ...defaults, texture: 'gloss', color: '#B9E937' });
   assert.ok(low.eye < 2.5 && low.mouth < 2.5, 'white auto face on lime has little contrast');
   assert.deepEqual(faceContrast(defaults), { eye: faceContrast(defaults).eye, mouth: faceContrast(defaults).eye });
-  assert.ok(['#1E2836', '#0B1524'].includes(suggestFaceColor('#2F8BFF')));
+  assert.ok(contrastRatio(suggestFaceColor('#2F8BFF'), '#2F8BFF') >= 4.5);
 });
 
 test('composeFrame returns the moving parts that composeSvg embeds', () => {
@@ -273,6 +387,9 @@ test('composeFrame returns the moving parts that composeSvg embeds', () => {
   assert.doesNotMatch(composeSvg({ ...defaults, texture: 'flat' }, { t: 0.8 }), /id="bb-halo"/);
   assert.equal(typeof idle.face, 'string');
   assert.ok(idle.face.length > 20);
+  const softFrame = composeFrame(defaults, { t: 0.4 });
+  assert.ok(softFrame.face.includes('filter="url(#softFace)"'));
+  assert.ok(composeSvg(defaults, { t: 0.4 }).includes('<g id="bb-face">' + softFrame.face + '</g>'));
 });
 
 test('all presets compose cleanly in every texture, background and state', () => {
@@ -284,4 +401,28 @@ test('all presets compose cleanly in every texture, background and state', () =>
       }
     }
   }
+});
+
+test('every shape works with every texture, state and reaction', () => {
+  const shapeList = Object.keys(shapes);
+  const textureList = Object.keys(textures);
+  const stateList = Object.keys(states);
+  const reactionList = Object.keys(reactions);
+  let count = 0;
+  for (const shape of shapeList) {
+    for (const texture of textureList) {
+      for (const state of stateList) {
+        for (const reaction of reactionList) {
+          const svg = composeSvg({ ...defaults, shape, texture, state }, { t: 0.6, reaction, p: 0.5 });
+          assert.ok(svg.startsWith('<svg '), shape + '/' + texture + '/' + state + '/' + reaction);
+          assert.ok(svg.includes('id="bb-body"'));
+          assert.ok(!svg.includes('undefined') && !svg.includes('NaN'));
+          assertNoDuplicateAttributes(svg);
+          count++;
+        }
+      }
+    }
+  }
+  assert.equal(count, shapeList.length * textureList.length * stateList.length * reactionList.length);
+  assert.ok(count >= 11 * 6 * 6 * 5);
 });

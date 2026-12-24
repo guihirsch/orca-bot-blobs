@@ -23,7 +23,7 @@
       </div>
       <div class="caption">
         <div class="caption-text">
-          <strong id="shape-label">Bola</strong>
+          <strong id="shape-label">Nuvem</strong>
           <span id="state-label">Parado</span>
         </div>
         <div class="caption-actions">
@@ -55,28 +55,28 @@
 
     <section>
       <h2 data-i18n="section.shape">Forma</h2>
-      <div id="shapes" class="tiles tiles-6" role="group" aria-label="Formas" data-i18n-aria-label="aria.shapes"></div>
+      <div id="shapes" class="tiles tiles-shapes" role="group" aria-label="Formas" data-i18n-aria-label="aria.shapes"></div>
     </section>
 
     <section>
-      <h2><span data-i18n="section.texture">Textura</span> <small id="texture-name">Brilhante</small></h2>
-      <div id="textures" class="tiles tiles-5" role="group" aria-label="Texturas" data-i18n-aria-label="aria.textures"></div>
+      <h2><span data-i18n="section.texture">Textura</span> <small id="texture-name">Soft 3D</small></h2>
+      <div id="textures" class="tiles tiles-textures" role="group" aria-label="Texturas" data-i18n-aria-label="aria.textures"></div>
     </section>
 
     <section>
-      <h2><span data-i18n="section.color">Cor</span> <small id="color-hex" class="mono">#2F8BFF</small></h2>
+      <h2><span data-i18n="section.color">Cor</span> <small id="color-hex" class="mono">#60CC8B</small></h2>
       <div id="colors" class="swatches" role="group" aria-label="Cores prontas" data-i18n-aria-label="aria.colors"></div>
       <div class="custom">
         <label for="picker" data-i18n="otherColor">Outra cor</label>
         <input id="picker" type="color" aria-label="Escolher cor personalizada" data-i18n-aria-label="color.picker.aria">
-        <input id="hex" aria-label="Código hex da cor" data-i18n-aria-label="color.hex.aria" maxlength="7" spellcheck="false" placeholder="#2F8BFF">
+        <input id="hex" aria-label="Código hex da cor" data-i18n-aria-label="color.hex.aria" maxlength="7" spellcheck="false" placeholder="#60CC8B">
       </div>
       <p id="hex-error" class="error" role="status"></p>
     </section>
 
     <section>
       <h2><span data-i18n="section.face">Rosto</span> <small id="face-summary">segue a textura</small></h2>
-      <div id="face-styles" class="chips cols-4 face-styles" role="group" aria-label="Estilos do rosto" data-i18n-aria-label="aria.faceStyles"></div>
+      <div id="face-styles" class="chips cols-3 face-styles" role="group" aria-label="Estilos do rosto" data-i18n-aria-label="aria.faceStyles"></div>
       <div class="face-presets">
         <div id="face-presets" class="swatches" role="group" aria-label="Cores prontas para olhos e boca" data-i18n-aria-label="face.presets.aria"></div>
         <button type="button" id="face-auto" class="link-btn" data-i18n="face.autoAll" data-i18n-title="face.autoAll.title" title="Voltar olhos e boca ao automático">Automático</button>
@@ -117,7 +117,7 @@
       <div class="custom">
         <label for="bg-picker" data-i18n="otherColor">Outra cor</label>
         <input id="bg-picker" type="color" aria-label="Escolher cor de fundo personalizada" data-i18n-aria-label="bg.picker">
-        <input id="bg-hex" aria-label="Código hex do fundo" data-i18n-aria-label="bg.hex" maxlength="7" spellcheck="false" placeholder="#B3DBF4">
+        <input id="bg-hex" aria-label="Código hex do fundo" data-i18n-aria-label="bg.hex" maxlength="7" spellcheck="false" placeholder="#0B0D10">
       </div>
       <p id="bg-error" class="error" role="status"></p>
     </section>

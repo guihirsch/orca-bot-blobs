@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { LABELS, MESSAGES, createI18n, resolveLocale } from '../panel/i18n.mjs';
-import { composeSvg, defaults } from '../panel/scene.mjs';
+import {
+  composeSvg, defaults, shapes, textures, faceStyles, states, reactions, colors, solids, gradients
+} from '../panel/scene.mjs';
 
 test('locale resolution maps Portuguese to pt-BR and everything else to English', () => {
   assert.equal(resolveLocale('pt-BR'), 'pt-BR');
@@ -49,26 +51,70 @@ test('both locales define every message, label and HTML translation key', () => 
   }
 });
 
+test('every scene option, colour, background and ready style has PT and EN labels', () => {
+  for (const [category, ids] of [
+    ['shapes', Object.keys(shapes)],
+    ['textures', Object.keys(textures)],
+    ['faceStyles', Object.keys(faceStyles)],
+    ['states', Object.keys(states)],
+    ['reactions', Object.keys(reactions)],
+    ['colors', colors.map(([, hex]) => hex)],
+    ['backgrounds', [...Object.keys(solids), ...Object.keys(gradients), 'custom', 'transparent']]
+  ]) {
+    for (const id of ids) {
+      const row = LABELS[category][id];
+      assert.ok(row && row.length === 2 && row[0] && row[1], category + '.' + id + ' missing label');
+    }
+  }
+  for (const id of Object.keys(LABELS.colors)) assert.ok(colors.some(([, hex]) => hex === id), 'stale colour label ' + id);
+  for (const id of Object.keys(LABELS.shapes)) assert.ok(Object.hasOwn(shapes, id), 'stale shape label ' + id);
+  for (const id of Object.keys(LABELS.textures)) assert.ok(Object.hasOwn(textures, id), 'stale texture label ' + id);
+  for (const id of Object.keys(LABELS.faceStyles)) assert.ok(Object.hasOwn(faceStyles, id), 'stale face style label ' + id);
+  const app = readFileSync(new URL('../panel/app.mjs', import.meta.url), 'utf8');
+  const styleIds = [...app.matchAll(/\{ id: '([a-z]+)', patch: \{ shape:/g)].map(m => m[1]);
+  assert.equal(styleIds.length, 6);
+  assert.deepEqual(styleIds, ['menta', 'nuvem', 'trevo', 'flor', 'fantasma', 'triangulo']);
+  assert.deepEqual(Object.keys(LABELS.styles).sort(), [...styleIds].sort());
+  for (const id of styleIds) {
+    assert.ok(LABELS.styles[id][0] && LABELS.styles[id][1], 'style label ' + id);
+  }
+});
+
 test('translations interpolate variables and localise labels', () => {
   const pt = createI18n('pt-BR');
   const en = createI18n('en');
   assert.equal(pt.shape('heart'), 'Coração');
   assert.equal(en.shape('heart'), 'Heart');
+  assert.equal(pt.shape('cloud'), 'Nuvem');
+  assert.equal(en.shape('cloud'), 'Cloud');
+  assert.equal(pt.shape('flower'), 'Flor');
+  assert.equal(en.shape('clover'), 'Clover');
+  assert.equal(pt.shape('triangle'), 'Triângulo');
+  assert.equal(pt.texture('soft'), 'Soft 3D');
+  assert.equal(en.texture('soft'), 'Soft 3D');
   assert.equal(pt.texture('plush'), 'Pelúcia');
   assert.equal(en.texture('plush'), 'Plush');
+  assert.equal(pt.faceStyle('bean'), 'Feijão');
+  assert.equal(en.faceStyle('bean'), 'Bean');
+  assert.equal(pt.faceStyle('dots'), 'Pontos');
+  assert.equal(en.faceStyle('dots'), 'Dots');
   assert.equal(pt.state('sleeping'), 'Dormindo');
   assert.equal(en.state('sleeping'), 'Sleeping');
   assert.equal(en.reaction('dizzy'), 'Dizzy');
   assert.equal(en.background('noite'), 'Midnight');
   assert.equal(pt.background('porDoSol'), 'Pôr do sol');
   assert.equal(en.color('#2F8BFF'), 'Blue');
-  assert.equal(en.style('rosa'), 'Plush Pink');
+  assert.equal(en.color('#60CC8B'), 'Mint');
+  assert.equal(pt.color('#EE7648'), 'Coral');
+  assert.equal(en.style('menta'), 'Mint Squircle');
+  assert.equal(pt.style('nuvem'), 'Nuvem Rosa');
+  assert.equal(en.style('fantasma'), 'Turquoise Ghost');
   assert.equal(en.facePreset('cream'), 'Cream');
   assert.equal(en.t('face.preset.aria', { name: 'Cream' }), 'Eyes and mouth: Cream');
-  assert.equal(en.t('stage.preview', { shape: 'Ball', texture: 'Plush', state: 'Idle', reaction: ', Heart reaction' }),
-    'Animated bot preview: Ball, Plush texture, Idle, Heart reaction');
-  assert.equal(pt.t('stage.preview', { shape: 'Bola', texture: 'Pelúcia', state: 'Parado', reaction: '' }),
-    'Prévia animada do bot: Bola, textura Pelúcia, Parado');
+  assert.equal(en.t('stage.preview', { shape: 'Cloud', texture: 'Soft 3D', state: 'Idle', reaction: ', Heart reaction' }),
+    'Animated bot preview: Cloud, Soft 3D texture, Idle, Heart reaction');
+  assert.equal(pt.t('stage.preview', { shape: 'Nuvem', texture: 'Soft 3D', state: 'Parado', reaction: '' }),
+    'Prévia animada do bot: Nuvem, textura Soft 3D, Parado');
   assert.equal(en.t('status.saveFailed', { error: 'disk full' }), 'Could not save. disk full');
   assert.equal(en.t('missing.key'), 'missing.key');
 });
@@ -81,4 +127,8 @@ test('SVG titles follow the locale', () => {
   assert.ok(composeSvg(settings, { locale: 'en-US' }).includes('<title>Bot Blob Heart · Plush — Sleeping</title>'));
   assert.ok(composeSvg({ ...defaults, shape: 'star', texture: 'glass' }, { reaction: 'party', p: 0.4, locale: 'en' })
     .includes('<title>Bot Blob Star · Glass — Party</title>'));
+  assert.ok(composeSvg(defaults).includes('<title>Bot Blob Nuvem · Soft 3D — Parado</title>'));
+  assert.ok(composeSvg(defaults, { locale: 'en' }).includes('<title>Bot Blob Cloud · Soft 3D — Idle</title>'));
+  assert.ok(composeSvg({ ...defaults, shape: 'clover', faceStyle: 'dots' }, { reaction: 'laugh', p: 0.5, locale: 'en' })
+    .includes('<title>Bot Blob Clover · Soft 3D — Laugh</title>'));
 });

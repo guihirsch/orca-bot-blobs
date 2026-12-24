@@ -8,9 +8,15 @@ export const LABELS = {
     egg: ['Ovo', 'Egg'],
     blob: ['Ameba', 'Amoeba'],
     heart: ['Coração', 'Heart'],
-    star: ['Estrela', 'Star']
+    star: ['Estrela', 'Star'],
+    cloud: ['Nuvem', 'Cloud'],
+    flower: ['Flor', 'Flower'],
+    clover: ['Trevo', 'Clover'],
+    ghost: ['Fantasma', 'Ghost'],
+    triangle: ['Triângulo', 'Triangle']
   },
   textures: {
+    soft: ['Soft 3D', 'Soft 3D'],
     gloss: ['Brilhante', 'Glossy'],
     plush: ['Pelúcia', 'Plush'],
     glass: ['Vidro', 'Glass'],
@@ -40,7 +46,13 @@ export const LABELS = {
     '#FF7A33': ['Laranja', 'Orange'],
     '#20C97A': ['Verde', 'Green'],
     '#B9E937': ['Limão', 'Lime'],
-    '#FF4757': ['Vermelho', 'Red']
+    '#FF4757': ['Vermelho', 'Red'],
+    '#60CC8B': ['Menta', 'Mint'],
+    '#F06BA6': ['Rosa Pastel', 'Pastel Pink'],
+    '#F29B47': ['Pêssego', 'Peach'],
+    '#8D68F4': ['Lavanda', 'Lavender'],
+    '#57BFAD': ['Turquesa', 'Turquoise'],
+    '#EE7648': ['Coral', 'Coral']
   },
   backgrounds: {
     nevoa: ['Névoa', 'Mist'],
@@ -63,17 +75,19 @@ export const LABELS = {
   },
   faceStyles: {
     classic: ['Clássico', 'Classic'],
+    bean: ['Feijão', 'Bean'],
+    dots: ['Pontos', 'Dots'],
     round: ['Redondo', 'Round'],
     pixel: ['Pixel', 'Pixel'],
     cheeky: ['Travesso', 'Cheeky']
   },
   styles: {
-    azul: ['Azul Brilhante', 'Bright Blue'],
-    rosa: ['Rosa Pelúcia', 'Plush Pink'],
-    verde: ['Verde Massinha', 'Clay Green'],
-    ciano: ['Vidro Ciano', 'Cyan Glass'],
-    coral: ['Coral Fosco', 'Matte Coral'],
-    roxo: ['Roxo Neon', 'Neon Purple']
+    menta: ['Squircle Menta', 'Mint Squircle'],
+    nuvem: ['Nuvem Rosa', 'Pink Cloud'],
+    trevo: ['Trevo Pêssego', 'Peach Clover'],
+    flor: ['Flor Lavanda', 'Lavender Flower'],
+    fantasma: ['Fantasma Turquesa', 'Turquoise Ghost'],
+    triangulo: ['Triângulo Coral', 'Coral Triangle']
   }
 };
 

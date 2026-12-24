@@ -9,10 +9,16 @@ export const shapes = {
   egg: { name: 'Ovo' },
   blob: { name: 'Ameba' },
   heart: { name: 'Coração' },
-  star: { name: 'Estrela' }
+  star: { name: 'Estrela' },
+  cloud: { name: 'Nuvem' },
+  flower: { name: 'Flor' },
+  clover: { name: 'Trevo' },
+  ghost: { name: 'Fantasma' },
+  triangle: { name: 'Triângulo' }
 };
 
 export const textures = {
+  soft: 'Soft 3D',
   gloss: 'Brilhante',
   plush: 'Pelúcia',
   glass: 'Vidro',
@@ -22,6 +28,8 @@ export const textures = {
 
 export const faceStyles = {
   classic: { name: 'Clássico' },
+  bean: { name: 'Feijão' },
+  dots: { name: 'Pontos' },
   round: { name: 'Redondo' },
   pixel: { name: 'Pixel' },
   cheeky: { name: 'Travesso' }
@@ -60,7 +68,13 @@ export const colors = [
   ['Laranja', '#FF7A33'],
   ['Verde', '#20C97A'],
   ['Limão', '#B9E937'],
-  ['Vermelho', '#FF4757']
+  ['Vermelho', '#FF4757'],
+  ['Menta', '#60CC8B'],
+  ['Rosa Pastel', '#F06BA6'],
+  ['Pêssego', '#F29B47'],
+  ['Lavanda', '#8D68F4'],
+  ['Turquesa', '#57BFAD'],
+  ['Coral', '#EE7648']
 ];
 
 export const solids = {
@@ -68,7 +82,7 @@ export const solids = {
   areia: ['Areia', '#F3E9D8'],
   menta: ['Menta', '#DCF3E7'],
   lilas: ['Lilás', '#E8E1FA'],
-  noite: ['Meia-noite', '#0D1828'],
+  noite: ['Meia-noite', '#0B0D10'],
   grafite: ['Grafite', '#272C36']
 };
 
@@ -79,13 +93,13 @@ export const gradients = {
 };
 
 export const defaults = Object.freeze({
-  shape: 'ball',
-  texture: 'gloss',
-  faceStyle: 'classic',
-  color: '#2F8BFF',
+  shape: 'cloud',
+  texture: 'soft',
+  faceStyle: 'bean',
+  color: '#60CC8B',
   eyeColor: 'auto',
   mouthColor: 'auto',
-  background: 'nevoa',
+  background: 'noite',
   custom: '#B3DBF4',
   frame: 'rounded',
   size: 512,
@@ -182,19 +196,105 @@ function sampleRoundedPolygon(vertices, frac = 0.16, perCorner = 8) {
   return points;
 }
 
+function catmullSegments(points, tension = 1) {
+  const n = points.length;
+  const segments = [];
+  for (let i = 0; i < n; i++) {
+    const p0 = points[(i + n - 1) % n];
+    const p1 = points[i];
+    const p2 = points[(i + 1) % n];
+    const p3 = points[(i + 2) % n];
+    const k = tension / 6;
+    segments.push([
+      p1,
+      [p1[0] + (p2[0] - p0[0]) * k, p1[1] + (p2[1] - p0[1]) * k],
+      [p2[0] - (p3[0] - p1[0]) * k, p2[1] - (p3[1] - p1[1]) * k],
+      p2
+    ]);
+  }
+  return segments;
+}
+
+// Soft puffy silhouettes come from the outer envelope of overlapping ellipses.
+function unionOutline(blobs, count) {
+  const points = [];
+  const circle = Math.PI * 2;
+  for (let i = 0; i < count; i++) {
+    const angle = -Math.PI / 2 + (i / count) * circle;
+    const ux = Math.cos(angle);
+    const uy = Math.sin(angle);
+    let r = 0;
+    for (const [cx, cy, rx, ry] of blobs) {
+      const invX = ux / rx;
+      const invY = uy / ry;
+      const a = invX * invX + invY * invY;
+      const b = -2 * ((cx * ux) / (rx * rx) + (cy * uy) / (ry * ry));
+      const c = (cx * cx) / (rx * rx) + (cy * cy) / (ry * ry) - 1;
+      const disc = b * b - 4 * a * c;
+      if (disc < 0) continue;
+      const hit = (-b + Math.sqrt(disc)) / (2 * a);
+      if (hit > r) r = hit;
+    }
+    points.push([ux * r, uy * r]);
+  }
+  return points;
+}
+
+const CLOUD_SEGMENTS = catmullSegments(unionOutline([
+  [0, -78, 172, 136],
+  [-166, 42, 116, 102],
+  [166, 42, 116, 102],
+  [-94, 119, 102, 96],
+  [94, 119, 102, 96],
+  [0, 143, 86, 82]
+], 72), 1);
+
+const FLOWER_SEGMENTS = catmullSegments(unionOutline(
+  Array.from({ length: 6 }, (_, i) => {
+    const angle = -Math.PI / 2 + (i * Math.PI) / 3;
+    return [Math.cos(angle) * 160, Math.sin(angle) * 160, 108, 108];
+  }), 72), 1);
+
+const CLOVER_SEGMENTS = catmullSegments(unionOutline([
+  [-120, -120, 150, 150],
+  [120, -120, 150, 150],
+  [-120, 120, 150, 150],
+  [120, 120, 150, 150]
+], 64), 1);
+
+const GHOST_HALF = [
+  [0, -278], [95, -267], [170, -225], [212, -150], [228, -60],
+  [230, 40], [228, 150], [224, 205], [206, 242], [168, 258],
+  [132, 252], [112, 228], [100, 204], [86, 184], [68, 188],
+  [50, 212], [42, 240], [28, 260], [0, 268]
+];
+const GHOST_SEGMENTS = catmullSegments(
+  GHOST_HALF.concat(GHOST_HALF.slice(1, -1).reverse().map(([x, y]) => [-x, y])), 1);
+
+const TRIANGLE_VERTICES = [[0, -392], [400, 252], [-400, 252]];
+const TRIANGLE_FRAC = 0.43;
+
 const SHAPE_PATHS = {
   ball: 'M 0 -280 A 280 280 0 1 1 0 280 A 280 280 0 1 1 0 -280 Z',
   cube: 'M -124 -252 H 124 A 128 128 0 0 1 252 -124 V 124 A 128 128 0 0 1 124 252 H -124 A 128 128 0 0 1 -252 124 V -124 A 128 128 0 0 1 -124 -252 Z',
   egg: cubicsPath(EGG_SEGMENTS),
   blob: cubicsPath(BLOB_SEGMENTS),
   heart: cubicsPath(HEART_SEGMENTS),
-  star: roundedPolygonPath(STAR_VERTICES, 0.16)
+  star: roundedPolygonPath(STAR_VERTICES, 0.16),
+  cloud: cubicsPath(CLOUD_SEGMENTS),
+  flower: cubicsPath(FLOWER_SEGMENTS),
+  clover: cubicsPath(CLOVER_SEGMENTS),
+  ghost: cubicsPath(GHOST_SEGMENTS),
+  triangle: roundedPolygonPath(TRIANGLE_VERTICES, TRIANGLE_FRAC)
 };
 
 const EYE_L = -78;
 const EYE_R = 78;
 const EYE_Y = -16;
 const MOUTH_Y = 78;
+const DOT_X = 88;
+const DOT_R = 31;
+const DOTS_Y = 10;
 const TAU = Math.PI * 2;
 // Tight crop around the character so exported avatars fill the frame like other Orca mascots.
 const VIEW = { x: 172, y: 168, size: 680, cx: 512, cy: 508, r: 340 };
@@ -203,9 +303,16 @@ const HEART = 'M 0 18 C -4 12 -18 2 -18 -10 C -18 -19 -10 -24 -4 -24 C -1 -24 0 
 const STAR5 = 'M 0 -1 L 0.224 -0.309 L 0.951 -0.309 L 0.363 0.118 L 0.588 0.809 L 0 0.382 L -0.588 0.809 L -0.363 0.118 L -0.951 -0.309 L -0.224 -0.309 Z';
 const PARTY_COLORS = ['#FF5C93', '#FFD166', '#4ADE80', '#38BDF8', '#A78BFA', '#FB923C'];
 const INK = '#1E2836';
+const SOFT_INK = '#0D1828';
 const CREAM_INK = '#F7F1E6';
+const SHAPE_FACE_DY = { ghost: -58, triangle: -48, clover: -12 };
 
 const TEXTURE_PARAMS = {
+  soft: {
+    shadow: 0.52, halo: null, light: 0.3, mid: 0.16, deep: 0.14, deeper: 0.3, rim: 0.55,
+    sheen: [0.34, 0.06], rimGlow: [0, 0], rimStroke: [0, 0, 0],
+    stops: [[0, 'light'], [0.18, 'mid'], [0.44, 'base'], [0.78, 'deep'], [1, 'deeper']]
+  },
   gloss: {
     shadow: 0.4, halo: [0.56, 0.25], light: 0.82, mid: 0.34, deep: 0.32, deeper: 0.55, rim: 0.68,
     sheen: [0.72, 0.14], rimGlow: [0.7, 0.2], rimStroke: [0.05, 0.2, 0.9],
@@ -404,6 +511,11 @@ function outlinePoints(shape) {
   if (shape === 'egg') return sampleCubics(EGG_SEGMENTS, 20);
   if (shape === 'heart') return sampleCubics(HEART_SEGMENTS, 22);
   if (shape === 'star') return sampleRoundedPolygon(STAR_VERTICES, 0.16, 8);
+  if (shape === 'cloud') return sampleCubics(CLOUD_SEGMENTS, 8);
+  if (shape === 'flower') return sampleCubics(FLOWER_SEGMENTS, 8);
+  if (shape === 'clover') return sampleCubics(CLOVER_SEGMENTS, 8);
+  if (shape === 'ghost') return sampleCubics(GHOST_SEGMENTS, 8);
+  if (shape === 'triangle') return sampleRoundedPolygon(TRIANGLE_VERTICES, TRIANGLE_FRAC, 8);
   return sampleCubics(BLOB_SEGMENTS, 18);
 }
 
@@ -445,7 +557,10 @@ function smoothClosedPath(points) {
 
 // Needle-felted wool has an uneven, softly lumpy outline instead of a clean vector edge.
 function buildPlushPath(shape) {
-  const seeds = { ball: 101, cube: 131, egg: 157, blob: 191, heart: 223, star: 269 };
+  const seeds = {
+    ball: 101, cube: 131, egg: 157, blob: 191, heart: 223, star: 269,
+    cloud: 307, flower: 331, clover: 353, ghost: 379, triangle: 397
+  };
   const rnd = mulberry32(seeds[shape]);
   const base = resampleOutline(outlinePoints(shape), 220);
   const phase = rnd() * TAU;
@@ -468,7 +583,10 @@ function buildPlushPath(shape) {
 const PLUSH_PATHS = Object.fromEntries(Object.keys(SHAPE_PATHS).map(shape => [shape, buildPlushPath(shape)]));
 
 function buildWoolGeometry(shape) {
-  const seeds = { ball: 211, cube: 229, egg: 251, blob: 277, heart: 293, star: 313 };
+  const seeds = {
+    ball: 211, cube: 229, egg: 251, blob: 277, heart: 293, star: 313,
+    cloud: 331, flower: 347, clover: 359, ghost: 367, triangle: 373
+  };
   const rnd = mulberry32(seeds[shape]);
   const points = resampleOutline(outlinePoints(shape), 168);
   const outer = [];
@@ -664,6 +782,38 @@ function buildGrainPattern(id, size, count, strokeCount, maxOpacity) {
 
 const CLAY_GRAIN = buildGrainPattern('clayGrain', 132, 22, 10, 0.09);
 
+// Fine silicone grain: tiny baked specks, soft enough to stay clean at small sizes.
+function buildSoftGrain(id, size, seed) {
+  const rnd = mulberry32(seed);
+  const body = [];
+  for (let i = 0; i < 210; i++) {
+    const x = 2 + rnd() * (size - 4);
+    const y = 2 + rnd() * (size - 4);
+    const white = rnd() < 0.52;
+    const color = white ? '#FFFFFF' : '#000000';
+    const r = 0.45 + Math.pow(rnd(), 1.8) * 1.15;
+    const op = white ? 0.04 + rnd() * 0.09 : 0.025 + rnd() * 0.07;
+    body.push('<circle cx="' + fmt(x) + '" cy="' + fmt(y) + '" r="' + fmt(r) + '" fill="' + color +
+      '" opacity="' + fmt(op) + '"/>');
+  }
+  for (let i = 0; i < 46; i++) {
+    const x = 2 + rnd() * (size - 4);
+    const y = 2 + rnd() * (size - 4);
+    const a = rnd() * Math.PI;
+    const len = 1.4 + rnd() * 2.4;
+    const dx = Math.cos(a) * len;
+    const dy = Math.sin(a) * len;
+    const white = rnd() < 0.5;
+    body.push('<path d="M ' + fmt(x) + ' ' + fmt(y) + ' l ' + fmt(dx) + ' ' + fmt(dy) +
+      '" stroke="' + (white ? '#FFFFFF' : '#000000') + '" stroke-width="' + fmt(0.6 + rnd() * 0.5) +
+      '" stroke-linecap="round" fill="none" opacity="' + fmt(white ? 0.07 + rnd() * 0.08 : 0.04 + rnd() * 0.05) + '"/>');
+  }
+  return '<pattern id="' + id + '" width="' + size + '" height="' + size +
+    '" patternUnits="userSpaceOnUse">' + body.join('') + '</pattern>';
+}
+
+const SOFT_GRAIN = buildSoftGrain('softGrain', 118, 0x50F7);
+
 const SPIRAL = (() => {
   const points = [];
   const turns = 2.2;
@@ -715,6 +865,11 @@ function eyeMarkup(cx, cy, rx, ry, attrs, style) {
     return '<rect x="' + fmt(cx - rx) + '" y="' + fmt(cy - ry) + '" width="' + fmt(rx * 2) +
       '" height="' + fmt(ry * 2) + '" rx="' + fmt(radius) + '" ' + attrs + '/>';
   }
+  if (style === 'bean') {
+    const radius = Math.min(rx, ry);
+    return '<rect x="' + fmt(cx - rx) + '" y="' + fmt(cy - ry) + '" width="' + fmt(rx * 2) +
+      '" height="' + fmt(ry * 2) + '" rx="' + fmt(radius) + '" ' + attrs + '/>';
+  }
   return '<ellipse cx="' + fmt(cx) + '" cy="' + fmt(cy) + '" rx="' + fmt(rx) + '" ry="' + fmt(ry) + '" ' + attrs + '/>';
 }
 
@@ -747,9 +902,19 @@ function gazeShift(f, factor = 1) {
 
 function eyesOpen(dx, dy, rx, ry, f) {
   const style = f.face ?? 'classic';
-  if (style === 'round') { rx *= 1.18; ry *= 0.9; }
-  else if (style === 'cheeky') { rx *= 1.06; ry *= 0.94; }
   const shift = gazeShift(f);
+  if (style === 'dots') {
+    const cxL = -DOT_X + dx * 0.6 + shift.x;
+    const cxR = DOT_X + dx * 0.6 + shift.x;
+    const cy = DOTS_Y + dy * 0.6 + shift.y * 0.7;
+    const squash = Math.max(0.22, Math.min(1, ry / 48));
+    const draw = cx => eyeSocket(cx, cy, DOT_R, DOT_R * squash, f) +
+      eyeMarkup(cx, cy, DOT_R, DOT_R * squash, 'fill="' + f.fill + '"', style);
+    return draw(cxL) + draw(cxR);
+  }
+  if (style === 'bean') { rx = 31 * (rx / 32); ry = 66 * (ry / 48); }
+  else if (style === 'round') { rx *= 1.18; ry *= 0.9; }
+  else if (style === 'cheeky') { rx *= 1.06; ry *= 0.94; }
   const lx = EYE_L + dx + shift.x;
   const rxx = EYE_R + dx + shift.x;
   const cy = EYE_Y + dy + shift.y;
@@ -772,28 +937,34 @@ function eyesOpen(dx, dy, rx, ry, f) {
   return eye(lx) + eye(rxx) + browMarkup(f, dy + shift.y);
 }
 
-function eyesClosed(dy, f) {
+function eyePairCenters(f) {
   const shift = gazeShift(f, 0.6);
-  const y = EYE_Y + dy + shift.y;
-  const left = EYE_L + shift.x;
-  const right = EYE_R + shift.x;
-  return '<path d="M ' + fmt(left - 28) + ' ' + fmt(y) + ' Q ' + fmt(left) + ' ' + fmt(y + 24) + ' ' +
-    fmt(left + 28) + ' ' + fmt(y) + '" ' + strokeAttrs(f) + '/>' +
-    '<path d="M ' + fmt(right - 28) + ' ' + fmt(y) + ' Q ' + fmt(right) + ' ' + fmt(y + 24) + ' ' +
-    fmt(right + 28) + ' ' + fmt(y) + '" ' + strokeAttrs(f) + '/>' +
-    browMarkup(f, dy + shift.y);
+  if (f.face === 'dots') {
+    return { left: -DOT_X + shift.x, right: DOT_X + shift.x, y: DOTS_Y + shift.y, width: 22 };
+  }
+  return { left: EYE_L + shift.x, right: EYE_R + shift.x, y: EYE_Y + shift.y, width: f.face === 'bean' ? 25 : 28 };
+}
+
+function eyesClosed(dy, f) {
+  const c = eyePairCenters(f);
+  const y = c.y + dy;
+  const w = c.width;
+  return '<path d="M ' + fmt(c.left - w) + ' ' + fmt(y) + ' Q ' + fmt(c.left) + ' ' + fmt(y + 22) + ' ' +
+    fmt(c.left + w) + ' ' + fmt(y) + '" ' + strokeAttrs(f) + '/>' +
+    '<path d="M ' + fmt(c.right - w) + ' ' + fmt(y) + ' Q ' + fmt(c.right) + ' ' + fmt(y + 22) + ' ' +
+    fmt(c.right + w) + ' ' + fmt(y) + '" ' + strokeAttrs(f) + '/>' +
+    browMarkup(f, dy + c.y - (f.face === 'dots' ? DOTS_Y : EYE_Y));
 }
 
 function eyesHappy(dy, f) {
-  const shift = gazeShift(f, 0.6);
-  const y = EYE_Y + dy + shift.y;
-  const left = EYE_L + shift.x;
-  const right = EYE_R + shift.x;
-  return '<path d="M ' + fmt(left - 28) + ' ' + fmt(y) + ' Q ' + fmt(left) + ' ' + fmt(y - 32) + ' ' +
-    fmt(left + 28) + ' ' + fmt(y) + '" ' + strokeAttrs(f) + '/>' +
-    '<path d="M ' + fmt(right - 28) + ' ' + fmt(y) + ' Q ' + fmt(right) + ' ' + fmt(y - 32) + ' ' +
-    fmt(right + 28) + ' ' + fmt(y) + '" ' + strokeAttrs(f) + '/>' +
-    browMarkup(f, dy + shift.y);
+  const c = eyePairCenters(f);
+  const y = c.y + dy;
+  const w = c.width;
+  return '<path d="M ' + fmt(c.left - w) + ' ' + fmt(y) + ' Q ' + fmt(c.left) + ' ' + fmt(y - 32) + ' ' +
+    fmt(c.left + w) + ' ' + fmt(y) + '" ' + strokeAttrs(f) + '/>' +
+    '<path d="M ' + fmt(c.right - w) + ' ' + fmt(y) + ' Q ' + fmt(c.right) + ' ' + fmt(y - 32) + ' ' +
+    fmt(c.right + w) + ' ' + fmt(y) + '" ' + strokeAttrs(f) + '/>' +
+    browMarkup(f, dy + c.y - (f.face === 'dots' ? DOTS_Y : EYE_Y));
 }
 
 function smile(dy, width, depth, f) {
@@ -947,6 +1118,7 @@ function autoFaceHex(texture, base) {
   if (texture === 'gloss' || texture === 'clay') return '#FFFFFF';
   if (texture === 'plush') return lum <= 0.7 ? CREAM_INK : INK;
   if (texture === 'glass') return lum < 0.28 ? '#EAF6FF' : '#152232';
+  if (texture === 'soft') return lum >= 0.3 ? SOFT_INK : CREAM_INK;
   return lum < 0.28 ? CREAM_INK : INK;
 }
 
@@ -984,7 +1156,7 @@ export function faceContrast(settings) {
 
 export function suggestFaceColor(color) {
   const base = normalizeHex(color) ?? defaults.color;
-  const candidates = [INK, CREAM_INK, '#FFFFFF', '#0B1524', '#152232'];
+  const candidates = [SOFT_INK, INK, CREAM_INK, '#FFFFFF', '#0B1524', '#152232'];
   let best = candidates[0];
   let bestRatio = -1;
   for (const candidate of candidates) {
@@ -1007,28 +1179,22 @@ function nameHash(text) {
   return hash >>> 0 || 1;
 }
 
+const AVATAR_SHAPES = ['cloud', 'flower', 'clover', 'ghost', 'triangle', 'ball', 'blob'];
+const AVATAR_FACES = ['bean', 'dots'];
+const AVATAR_COLOR_HEX = new Set(['#60CC8B', '#F06BA6', '#F29B47', '#8D68F4', '#57BFAD', '#EE7648']);
+const AVATAR_COLORS = colors.filter(([, hex]) => AVATAR_COLOR_HEX.has(hex)).map(([, hex]) => hex);
+const AVATAR_BACKGROUNDS = ['noite', 'noite', 'grafite'];
+
 // Deterministic avatar from a bot name: the same name always gets the same character.
 export function avatarFromName(name) {
   const key = String(name ?? '').trim().toLowerCase();
   if (!key) throw new Error('Empty name');
-  let state = nameHash(key);
-  const next = count => {
-    state ^= state << 13;
-    state >>>= 0;
-    state ^= state >>> 17;
-    state ^= state << 5;
-    state >>>= 0;
-    return state % count;
-  };
-  const shapeIds = Object.keys(shapes);
-  const textureIds = Object.keys(textures);
-  const faceIds = Object.keys(faceStyles);
-  const backgroundIds = [...Object.keys(solids), ...Object.keys(gradients)];
-  const shape = shapeIds[next(shapeIds.length)];
-  const texture = textureIds[next(textureIds.length)];
-  const faceStyle = faceIds[next(faceIds.length)];
-  const color = colors[next(colors.length)][1];
-  const background = backgroundIds[next(backgroundIds.length)];
+  const rnd = mulberry32((nameHash(key) + 863 * 2654435761) >>> 0);
+  const shape = AVATAR_SHAPES[Math.floor(rnd() * AVATAR_SHAPES.length)];
+  const faceStyle = AVATAR_FACES[Math.floor(rnd() * AVATAR_FACES.length)];
+  const color = AVATAR_COLORS[Math.floor(rnd() * AVATAR_COLORS.length)];
+  const background = AVATAR_BACKGROUNDS[Math.floor(rnd() * AVATAR_BACKGROUNDS.length)];
+  const texture = 'soft';
   const draft = { ...defaults, shape, texture, faceStyle, color, background, eyeColor: 'auto', mouthColor: 'auto' };
   if (faceContrast(draft).eye < 2.5) {
     const suggestion = suggestFaceColor(color);
@@ -1069,8 +1235,34 @@ function prepare(settings, options = {}) {
   };
 }
 
+function softColors(base) {
+  const { h, s, l } = rgbToHsl(hexToRgb(base));
+  return {
+    top: hslToHex(h, clamp01(s * 0.86), clamp01(l + (1 - l) * 0.24)),
+    light: hslToHex(h, clamp01(s * 0.95), clamp01(l + (1 - l) * 0.11)),
+    mid: hslToHex(h, clamp01(s), clamp01(l + (1 - l) * 0.02)),
+    deep: hslToHex(h, clamp01(s * 1.06), clamp01(l * 0.86)),
+    deeper: hslToHex(h, clamp01(s * 1.1), clamp01(l * 0.72)),
+    rim: hslToHex(h, clamp01(s * 0.8), clamp01(l + (1 - l) * 0.4)),
+    shade: hslToHex(h, clamp01(s), clamp01(l * 0.58))
+  };
+}
+
 function paletteFor(texture, base, bg) {
   const params = TEXTURE_PARAMS[texture];
+  if (texture === 'soft') {
+    const soft = softColors(base);
+    return {
+      params,
+      cLight: soft.top,
+      cMid: soft.light,
+      cDeep: soft.deep,
+      cDeeper: soft.deeper,
+      cRim: soft.rim,
+      accent: bg.dark ? lighten(base, 0.78) : darken(base, 0.3),
+      soft
+    };
+  }
   return {
     params,
     cLight: lighten(base, params.light),
@@ -1098,6 +1290,7 @@ function faceStylesFor(texture, base, settings, faceStyle) {
       socket: texture === 'plush' ? darken(base, 0.55) : null,
       yarn: isEye && texture === 'plush',
       yarnStitch: darkInk ? lighten(hex, 0.28) : darken(hex, 0.24),
+      soft: texture === 'soft',
       face: faceStyle,
       blush: faceStyle === 'cheeky'
     };
@@ -1160,16 +1353,36 @@ function motionFor(state, t, reaction, p) {
   return { bob, tilt, sx, sy };
 }
 
+function dotsCenterDot(f, opts = {}) {
+  const shift = gazeShift(f, 0.35);
+  const cx = (opts.x ?? 0) + shift.x;
+  const cy = DOTS_Y + (opts.dy ?? 0) + shift.y;
+  const rx = opts.rx ?? DOT_R;
+  const ry = opts.ry ?? DOT_R;
+  return eyeMarkup(cx, cy, rx, ry, 'fill="' + f.fill + '"', 'dots');
+}
+
 function faceCore(state, reaction, p, t, f, fm) {
+  const style = f.face ?? 'classic';
+  const dots = style === 'dots';
+  const bean = style === 'bean';
   if (reaction === 'heart') {
-    const s = 1.25 + 0.1 * Math.sin(p * Math.PI);
+    const s = (dots ? 1.05 : 1.25) + 0.1 * Math.sin(p * Math.PI);
     const shift = gazeShift(f, 0.8);
-    return '<g transform="translate(' + fmt(EYE_L + shift.x) + ' ' + fmt(EYE_Y + 2 + shift.y) + ') scale(' + fmt(s) + ')"><path d="' + HEART + '" fill="' + f.fill + '"/></g>' +
-      '<g transform="translate(' + fmt(EYE_R + shift.x) + ' ' + fmt(EYE_Y + 2 + shift.y) + ') scale(' + fmt(s) + ')"><path d="' + HEART + '" fill="' + f.fill + '"/></g>' +
+    const xs = dots ? [-DOT_X, DOT_X] : [EYE_L, EYE_R];
+    const y = dots ? DOTS_Y : EYE_Y + 2;
+    return '<g transform="translate(' + fmt(xs[0] + shift.x) + ' ' + fmt(y + shift.y) + ') scale(' + fmt(s) + ')"><path d="' + HEART + '" fill="' + f.fill + '"/></g>' +
+      '<g transform="translate(' + fmt(xs[1] + shift.x) + ' ' + fmt(y + shift.y) + ') scale(' + fmt(s) + ')"><path d="' + HEART + '" fill="' + f.fill + '"/></g>' +
       smile(0, 28, 30, fm);
   }
   if (reaction === 'laugh') return eyesHappy(4, f) + openMouth(0, 40, 62, fm);
   if (reaction === 'wow') {
+    if (dots) {
+      const shift = gazeShift(f, 0.6);
+      return eyeMarkup(-DOT_X + shift.x, DOTS_Y - 6 + shift.y, DOT_R * 1.16, DOT_R * 1.16, 'fill="' + f.fill + '"', 'dots') +
+        eyeMarkup(DOT_X + shift.x, DOTS_Y - 6 + shift.y, DOT_R * 1.16, DOT_R * 1.16, 'fill="' + f.fill + '"', 'dots') +
+        '<ellipse cx="0" cy="' + MOUTH_Y + '" rx="20" ry="27" fill="' + fm.fill + '"/>';
+    }
     return eyesOpen(0, -6, 40, 47, f) +
       '<ellipse cx="0" cy="' + MOUTH_Y + '" rx="20" ry="27" fill="' + fm.fill + '"/>';
   }
@@ -1178,39 +1391,60 @@ function faceCore(state, reaction, p, t, f, fm) {
     const spinA = (t * 300 + p * 900) % 360;
     const spinB = 360 - ((t * 300 + p * 900) % 360);
     const spiral = '<path d="' + SPIRAL + '" fill="none" stroke="' + f.stroke + '" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>';
-    const left = '<g transform="translate(' + EYE_L + ' ' + EYE_Y + ') rotate(' + fmt(spinA) + ')">' + spiral + '</g>';
-    const right = '<g transform="translate(' + EYE_R + ' ' + EYE_Y + ') rotate(' + fmt(spinB) + ')">' + spiral + '</g>';
+    const exL = dots ? -DOT_X : EYE_L;
+    const exR = dots ? DOT_X : EYE_R;
+    const ey = dots ? DOTS_Y - 4 : EYE_Y;
+    const left = '<g transform="translate(' + exL + ' ' + ey + ') rotate(' + fmt(spinA) + ')">' + spiral + '</g>';
+    const right = '<g transform="translate(' + exR + ' ' + ey + ') rotate(' + fmt(spinB) + ')">' + spiral + '</g>';
     return left + right +
       '<path d="M -24 ' + MOUTH_Y + ' Q -12 ' + (MOUTH_Y - 12) + ' 0 ' + MOUTH_Y +
       ' Q 12 ' + (MOUTH_Y + 12) + ' 24 ' + MOUTH_Y + '" ' + strokeAttrs(fm) + '/>';
   }
-  if (state === 'idle') return eyesOpen(0, 0, 32, blinkAt(t) ? 8 : 48, f) + smile(0, 26, 24, fm);
-  if (state === 'listening') return eyesOpen(0, -2, 34, 51, f) + smile(0, 23, 20, fm);
+  if (state === 'idle') {
+    if (dots) return eyesOpen(0, 0, 32, blinkAt(t) ? 8 : 48, f) + dotsCenterDot(f);
+    const eyes = eyesOpen(0, 0, 32, blinkAt(t) ? 8 : 48, f);
+    return bean ? eyes : eyes + smile(0, 26, 24, fm);
+  }
+  if (state === 'listening') {
+    if (dots) return eyesOpen(0, -2, 34, 51, f) + dotsCenterDot(f, { dy: -1 });
+    const eyes = eyesOpen(0, -2, 34, 51, f);
+    return bean ? eyes : eyes + smile(0, 23, 20, fm);
+  }
   if (state === 'thinking') {
-    return eyesOpen(14, -16, 32, 42, f) +
-      '<path d="M 2 ' + (MOUTH_Y - 2) + ' Q 18 ' + (MOUTH_Y + 10) + ' 36 ' + (MOUTH_Y - 4) + '" ' +
+    const eyes = eyesOpen(14, -16, 32, 42, f);
+    if (dots || bean) return eyes;
+    return eyes + '<path d="M 2 ' + (MOUTH_Y - 2) + ' Q 18 ' + (MOUTH_Y + 10) + ' 36 ' + (MOUTH_Y - 4) + '" ' +
       strokeAttrs(fm) + '/>';
   }
   if (state === 'talking') {
     const open = 10 + 22 * Math.pow(Math.abs(Math.sin(t * TAU * 2.6)), 0.8);
+    if (dots) {
+      const pulse = 12 + 14 * Math.pow(Math.abs(Math.sin(t * TAU * 2.6)), 0.8);
+      return eyesOpen(0, 0, 32, 48, f) + dotsCenterDot(f, { rx: 29, ry: pulse, dy: 2 });
+    }
     return eyesOpen(0, 0, 32, 48, f) +
       '<ellipse cx="0" cy="' + (MOUTH_Y - 4) + '" rx="23" ry="' + fmt(open) + '" fill="' + fm.fill + '"/>';
   }
   if (state === 'searching') {
     const dx = Math.sin(t * 2.3) * 20;
-    return eyesOpen(dx, 0, 32, 38, f) +
-      '<path d="M -16 ' + MOUTH_Y + ' Q 0 ' + (MOUTH_Y + 10) + ' 16 ' + MOUTH_Y + '" ' +
+    if (dots) return eyesOpen(dx, 0, 32, 48, f) + dotsCenterDot(f);
+    const eyes = eyesOpen(dx, 0, 32, 38, f);
+    if (bean) return eyes;
+    return eyes + '<path d="M -16 ' + MOUTH_Y + ' Q 0 ' + (MOUTH_Y + 10) + ' 16 ' + MOUTH_Y + '" ' +
       strokeAttrs(fm) + '/>';
   }
   if (state === 'sleeping') {
+    if (dots || bean) return eyesClosed(6, f);
     return eyesClosed(6, f) +
       '<ellipse cx="0" cy="' + MOUTH_Y + '" rx="10" ry="8" fill="' + fm.fill + '"/>';
   }
   return '';
 }
 
-function faceMarkup(state, reaction, p, t, f, fm) {
-  return cheekBlush(f) + faceCore(state, reaction, p, t, f, fm);
+function faceMarkup(state, reaction, p, t, f, fm, dy = 0) {
+  const inner = cheekBlush(f) + faceCore(state, reaction, p, t, f, fm);
+  const shifted = dy ? '<g transform="translate(0 ' + fmt(dy) + ')">' + inner + '</g>' : inner;
+  return f.soft ? '<g filter="url(#softFace)">' + shifted + '</g>' : shifted;
 }
 
 function frameFor(settings, options = {}) {
@@ -1221,7 +1455,7 @@ function frameFor(settings, options = {}) {
   fEye.gaze = gaze;
   fMouth.gaze = gaze;
   const motion = motionFor(state, t, reaction, p);
-  const face = faceMarkup(state, reaction, p, t, fEye, fMouth);
+  const face = faceMarkup(state, reaction, p, t, fEye, fMouth, SHAPE_FACE_DY[shape] ?? 0);
   const overlay = reaction
     ? reactionEffects(reaction, p)
     : stateOverlay(state, t, pal.accent, motion.bob);
@@ -1261,7 +1495,7 @@ export function composeSvg(settings, options = {}) {
   const fr = frameFor(settings, options);
   const { prep, pal, face, overlay, transform, centerY, shadowRx, shadowRy, title } = fr;
   const { shape, texture, base, bg, frame, size } = prep;
-  const { params, cLight, cMid, cDeep, cDeeper, cRim } = pal;
+  const { params, cLight, cMid, cDeep, cDeeper, cRim, soft } = pal;
   const shapeD = texture === 'plush' ? PLUSH_PATHS[shape] : SHAPE_PATHS[shape];
   const bgRect = bg.fill
     ? '<rect x="' + VIEW.x + '" y="' + VIEW.y + '" width="' + VIEW.size + '" height="' + VIEW.size + '" fill="' + bg.fill + '"/>'
@@ -1309,6 +1543,44 @@ export function composeSvg(settings, options = {}) {
       '<stop offset="0.6" stop-color="' + cLight + '" stop-opacity="0.14"/>' +
       '<stop offset="1" stop-color="' + cLight + '" stop-opacity="0"/>' +
     '</radialGradient>';
+  } else if (texture === 'soft') {
+    const softRim = soft.rim;
+    const softShade = soft.shade;
+    textureDefs = SOFT_GRAIN +
+      '<radialGradient id="softTop" cx="0.33" cy="0.22" r="0.86">' +
+        '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.18"/>' +
+        '<stop offset="0.4" stop-color="' + soft.top + '" stop-opacity="0.2"/>' +
+        '<stop offset="1" stop-color="' + soft.top + '" stop-opacity="0"/>' +
+      '</radialGradient>' +
+      '<radialGradient id="softBottom" cx="0.5" cy="1.02" r="0.7">' +
+        '<stop offset="0" stop-color="' + softRim + '" stop-opacity="0.48"/>' +
+        '<stop offset="0.44" stop-color="' + softRim + '" stop-opacity="0.2"/>' +
+        '<stop offset="1" stop-color="' + softRim + '" stop-opacity="0"/>' +
+      '</radialGradient>' +
+      '<linearGradient id="softEdge" x1="0.22" y1="0" x2="0.74" y2="1">' +
+        '<stop offset="0" stop-color="' + softShade + '" stop-opacity="0"/>' +
+        '<stop offset="0.45" stop-color="' + softShade + '" stop-opacity="0.09"/>' +
+        '<stop offset="1" stop-color="' + softShade + '" stop-opacity="0.24"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="softRim" x1="0.12" y1="0.02" x2="0.86" y2="1">' +
+        '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.34"/>' +
+        '<stop offset="0.32" stop-color="' + softRim + '" stop-opacity="0.1"/>' +
+        '<stop offset="0.58" stop-color="' + softRim + '" stop-opacity="0.02"/>' +
+        '<stop offset="1" stop-color="' + softRim + '" stop-opacity="0.52"/>' +
+      '</linearGradient>' +
+      '<radialGradient id="softSheen">' +
+        '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.2"/>' +
+        '<stop offset="0.45" stop-color="' + soft.top + '" stop-opacity="0.13"/>' +
+        '<stop offset="1" stop-color="' + soft.top + '" stop-opacity="0"/>' +
+      '</radialGradient>' +
+      '<radialGradient id="softSpec">' +
+        '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.28"/>' +
+        '<stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>' +
+      '</radialGradient>' +
+      '<filter id="softAura" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6.5"/></filter>' +
+      '<filter id="softBlurLg" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="20"/></filter>' +
+      '<filter id="softBlurSm" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4.5"/></filter>' +
+      '<filter id="softFace" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation="2.4"/></filter>';
   }
 
   const defs = '<defs>' + bg.defs +
@@ -1352,7 +1624,18 @@ export function composeSvg(settings, options = {}) {
   let inside = '';
   let front = '';
 
-  if (texture === 'gloss') {
+  if (texture === 'soft') {
+    back = '<path d="' + shapeD + '" fill="' + base + '" opacity="0.18" filter="url(#softAura)"/>';
+    inside = shapePathTag('url(#bodyFill)') +
+      shapePathTag('url(#softTop)') +
+      shapePathTag('url(#softBottom)') +
+      '<path d="' + shapeD + '" fill="none" stroke="url(#softEdge)" stroke-width="88" filter="url(#softBlurLg)"/>' +
+      '<path d="' + shapeD + '" fill="none" stroke="url(#softRim)" stroke-width="22" filter="url(#softBlurSm)"/>' +
+      '<ellipse cx="-86" cy="-148" rx="256" ry="164" transform="rotate(-30 -86 -148)" fill="url(#softSheen)"/>' +
+      '<ellipse cx="-116" cy="-186" rx="152" ry="54" transform="rotate(-30 -116 -186)" fill="url(#softSpec)" opacity="0.42"/>' +
+      '<rect x="-320" y="-320" width="640" height="640" fill="url(#softGrain)" opacity="0.62"/>';
+    front = '';
+  } else if (texture === 'gloss') {
     inside = shapePathTag('url(#bodyFill)') + shapePathTag('url(#rimGlow)') + shapePathTag('url(#shadeBottom)') +
       '<ellipse cx="-95" cy="-150" rx="150" ry="95" transform="rotate(-32 -95 -150)" fill="url(#sheen)"/>' +
       '<ellipse cx="-118" cy="-176" rx="78" ry="27" transform="rotate(-30 -118 -176)" fill="url(#gloss)"/>' +

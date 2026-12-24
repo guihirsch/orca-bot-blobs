@@ -2,8 +2,8 @@
   "manifestVersion": 2,
   "id": "bot-blobs",
   "name": "Bot Blobs",
-  "version": "1.2.0",
-  "description": "Animated bot avatars in 5 textures, 6 shapes and 4 face styles: deterministic avatars from a bot name, ready-made styles, editable eye and mouth colors with a contrast warning, cursor-aware eyes, 6 states, 5 reactions, PNG or SVG export, in English and Portuguese.",
+  "version": "2.0.0",
+  "description": "Animated bot avatars in 6 textures, 11 shapes and 6 face styles, led by a soft 3D silicone finish: deterministic avatars from a bot name, ready-made pastel styles, editable eye and mouth colors with a contrast warning, cursor-aware eyes, 6 states, 5 reactions, PNG or SVG export, in English and Portuguese.",
   "author": {
     "name": "Guilherme Hirsch",
     "url": "https://github.com/guihirsch"
@@ -14,7 +14,7 @@
   "icon": "assets/icon.png",
   "cover": {
     "path": "docs/listing/cover.webp",
-    "alt": "Bot Blobs: six avatars in different shapes and textures next to the Bot Blobs title."
+    "alt": "Bot Blobs: six soft 3D pastel avatars — mint squircle, pink cloud, peach clover, lavender flower, turquoise ghost, coral triangle — on a dark background."
   },
   "engines": {
     "orca": ">=1.4.246"

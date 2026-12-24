@@ -13,12 +13,12 @@ const t = (key, vars) => i18n.t(key, vars);
 if (document.documentElement) document.documentElement.lang = i18n.locale;
 const FACE_HEX = { white: '#FFFFFF', cream: '#F7F1E6', ink: '#1E2836', pink: '#FF6FA5' };
 const STYLE_PRESETS = [
-  { id: 'azul', patch: { shape: 'ball', texture: 'gloss', faceStyle: 'classic', color: '#2F8BFF', eyeColor: 'auto', mouthColor: 'auto', background: 'nevoa', frame: 'rounded' } },
-  { id: 'rosa', patch: { shape: 'blob', texture: 'plush', faceStyle: 'round', color: '#D95F84', eyeColor: 'auto', mouthColor: 'auto', background: 'noite', frame: 'rounded' } },
-  { id: 'verde', patch: { shape: 'egg', texture: 'clay', faceStyle: 'cheeky', color: '#19A968', eyeColor: 'auto', mouthColor: 'auto', background: 'menta', frame: 'rounded' } },
-  { id: 'ciano', patch: { shape: 'star', texture: 'glass', faceStyle: 'classic', color: '#19C2FF', eyeColor: 'auto', mouthColor: 'auto', background: 'noite', frame: 'circle' } },
-  { id: 'coral', patch: { shape: 'heart', texture: 'flat', faceStyle: 'round', color: '#FF7A66', eyeColor: 'auto', mouthColor: 'auto', background: 'lilas', frame: 'rounded' } },
-  { id: 'roxo', patch: { shape: 'cube', texture: 'clay', faceStyle: 'pixel', color: '#7C5CFF', eyeColor: '#FFD166', mouthColor: '#FFD166', background: 'grafite', frame: 'rounded' } }
+  { id: 'menta', patch: { shape: 'cube', texture: 'soft', faceStyle: 'bean', color: '#60CC8B', eyeColor: 'auto', mouthColor: 'auto', background: 'noite', frame: 'rounded' } },
+  { id: 'nuvem', patch: { shape: 'cloud', texture: 'soft', faceStyle: 'dots', color: '#F06BA6', eyeColor: 'auto', mouthColor: 'auto', background: 'noite', frame: 'rounded' } },
+  { id: 'trevo', patch: { shape: 'clover', texture: 'soft', faceStyle: 'bean', color: '#F29B47', eyeColor: 'auto', mouthColor: 'auto', background: 'noite', frame: 'rounded' } },
+  { id: 'flor', patch: { shape: 'flower', texture: 'soft', faceStyle: 'dots', color: '#8D68F4', eyeColor: 'auto', mouthColor: 'auto', background: 'noite', frame: 'rounded' } },
+  { id: 'fantasma', patch: { shape: 'ghost', texture: 'soft', faceStyle: 'bean', color: '#57BFAD', eyeColor: 'auto', mouthColor: 'auto', background: 'noite', frame: 'rounded' } },
+  { id: 'triangulo', patch: { shape: 'triangle', texture: 'soft', faceStyle: 'bean', color: '#EE7648', eyeColor: 'auto', mouthColor: 'auto', background: 'noite', frame: 'rounded' } }
 ];
 
 const PAUSE_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3.5" y="2.5" width="3" height="11" rx="1.2" fill="currentColor"/><rect x="9.5" y="2.5" width="3" height="11" rx="1.2" fill="currentColor"/></svg>';
