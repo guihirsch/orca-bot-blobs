@@ -593,15 +593,12 @@ function compactNumber(value) {
   return text;
 }
 
-// Fur path data is rounded to half a body unit (~0.38 px at 512), which keeps
-// thousands of strands compact without any visible stair-stepping.
+// Fur path data is rounded to whole body units (~0.75 px at 512), which keeps
+// thousands of dense strands compact without visible stair-stepping.
 function furNumber(value) {
-  const rounded = Math.round(value * 2) / 2;
+  const rounded = Math.round(value);
   if (Object.is(rounded, -0)) return '0';
-  const text = String(rounded);
-  if (text.startsWith('0.')) return text.slice(1);
-  if (text.startsWith('-0.')) return '-' + text.slice(2);
-  return text;
+  return String(rounded);
 }
 
 function furSeq(values) {
@@ -766,70 +763,70 @@ function buildPlushFur(shape) {
     perimeter += Math.hypot(q[0] - p[0], q[1] - p[1]);
   }
 
-  const fur = plushToneShop([0.46, 0.72, 1.05, 1.4], [0.38, 0.6]);
-  const micro = plushToneShop([0.42, 0.58, 0.76], [0.36, 0.52]);
-  const tips = plushShop([0.4, 0.55, 0.78], [0.38, 0.58]);
+  const fur = plushToneShop([0.5, 0.78, 1.12, 1.55], [0.46, 0.68]);
+  const micro = plushToneShop([0.42, 0.58, 0.76], [0.4, 0.56]);
+  const tips = plushShop([0.44, 0.6, 0.84], [0.44, 0.66]);
   const shadow = plushShop([1.0, 1.4], [0.24, 0.36]);
-  const glint = plushShop([0.42, 0.58], [0.32, 0.46]);
-  const undercoat = plushShop([1.5, 1.9], [0.2, 0.3]);
-  const halo = plushShop([0.42, 0.58, 0.76], [0.3, 0.52]);
-  const guard = plushShop([0.56, 0.76], [0.28, 0.42]);
-  const front = plushShop([0.4, 0.6], [0.3, 0.48]);
+  const glint = plushShop([0.42, 0.58], [0.24, 0.36]);
+  const undercoat = plushShop([1.5, 1.9], [0.22, 0.34]);
+  const halo = plushShop([0.44, 0.62, 0.8], [0.34, 0.56]);
+  const front = plushShop([0.4, 0.6], [0.32, 0.5]);
 
-  // Main coat: short brushed fibres from the crown, with a little wave.
-  const spacing = 10.7;
+  // Main coat: long visible brushed fibres from the crown, 2-4 per cell so the
+  // felt reads as real plush pile at 512 px and in the 2x crop.
+  const spacing = 8.4;
   let row = 0;
   for (let gy = minY + spacing * 0.5; gy < maxY; gy += spacing, row++) {
     const shift = (row & 1) * spacing * 0.5;
     for (let gx = minX + spacing * 0.5 + shift; gx < maxX; gx += spacing) {
-      const cellX = gx + (rnd() - 0.5) * spacing * 0.94;
-      const cellY = gy + (rnd() - 0.5) * spacing * 0.94;
+      const cellX = gx + (rnd() - 0.5) * spacing * 0.92;
+      const cellY = gy + (rnd() - 0.5) * spacing * 0.92;
       if (!insidePolygon(edge, cellX, cellY)) continue;
       const edgeDist = distanceToOutline(edge, cellX, cellY);
       if (edgeDist < 2.2) continue;
-      const roll = rnd();
-      const count = roll < 0.45 ? 2 : roll < 0.82 ? 1 : 0;
+      let count = 2 + (rnd() < 0.34 ? 1 : 0) + (rnd() < 0.1 ? 1 : 0);
+      if (edgeDist < 7) count = Math.min(count, 2);
       for (let k = 0; k < count; k++) {
-        const sx = cellX + (rnd() - 0.5) * 3.8;
-        const sy = cellY + (rnd() - 0.5) * 3.8;
+        const sx = cellX + (rnd() - 0.5) * spacing * 0.9;
+        const sy = cellY + (rnd() - 0.5) * spacing * 0.9;
         const [fx, fy] = plushFlow(sx, sy);
-        const jitter = (rnd() - 0.5) * 0.48;
+        const jitter = (rnd() - 0.5) * 0.42;
         const cj = Math.cos(jitter), sj = Math.sin(jitter);
         const dx = fx * cj - fy * sj;
         const dy = fx * sj + fy * cj;
         const light = clamp01(0.56 - (sx * 0.72 + sy * 0.7) / 520);
-        const wanted = 8 + Math.pow(rnd(), 1.45) * 17;
-        const len = Math.min(wanted, Math.max(6.5, edgeDist * (0.64 + rnd() * 0.44)));
-        const bend = (rnd() - 0.5) * len * 0.4;
-        const crimp = (rnd() - 0.5) * len * 0.24;
-        const split = rnd() < 0.46;
+        const wanted = 18.5 + Math.pow(rnd(), 1.3) * 26.5;
+        const len = Math.min(wanted, Math.max(6, edgeDist * (0.92 + rnd() * 0.42) + 2));
+        const bend = (rnd() - 0.5) * len * 0.34;
+        const crimp = (rnd() - 0.5) * len * 0.16;
+        const split = rnd() < 0.25;
         const segments = strandSegments(sx, sy, dx, dy, len, bend, crimp, split);
 
         const widthPick = rnd();
-        const widthIndex = widthPick < 0.48 ? 0 : widthPick < 0.82 ? 1 : widthPick < 0.97 ? 2 : 3;
+        const widthIndex = widthPick < 0.44 ? 0 : widthPick < 0.78 ? 1 : widthPick < 0.95 ? 2 : 3;
         const opIndex = rnd() < 0.55 ? 0 : 1;
         const tonePick = rnd();
-        const toneIndex = tonePick < 0.3 ? 2 : tonePick < 0.72 ? 1 : 0;
+        const toneIndex = tonePick < 0.34 ? 2 : tonePick < 0.72 ? 1 : 0;
         fur[((widthIndex * 2) + opIndex) * 3 + toneIndex].parts.push(segmentsPath(segments));
 
-        if (len > 8 && rnd() < 0.21 + 0.22 * light) {
-          const t0 = split ? 0.32 + rnd() * 0.14 : 0.64 + rnd() * 0.12;
+        if (len > 12 && rnd() < 0.16 + 0.13 * light) {
+          const t0 = split ? 0.28 + rnd() * 0.12 : 0.58 + rnd() * 0.12;
           const tipW = rnd() < 0.5 ? 0 : rnd() < 0.86 ? 1 : 2;
           const tipOp = rnd() < 0.55 ? 0 : 1;
           tips[tipW * 2 + tipOp].parts.push(tipSubpath(segments, t0));
         }
 
-        if (rnd() < 0.012 + 0.13 * Math.pow(light, 1.8)) {
+        if (rnd() < 0.006 + 0.05 * Math.pow(light, 1.8)) {
           const glintSegs = strandSegments(
             sx + (rnd() - 0.5) * 2, sy + (rnd() - 0.5) * 2, dx, dy,
-            len * (0.36 + rnd() * 0.28), bend * 0.5, crimp * 0.7, false
+            len * (0.32 + rnd() * 0.24), bend * 0.5, crimp * 0.7, false
           );
           const glintW = rnd() < 0.55 ? 0 : 1;
           const glintOp = rnd() < 0.55 ? 0 : 1;
           glint[glintW * 2 + glintOp].parts.push(segmentsPath(glintSegs));
         }
 
-        if (rnd() < 0.045 + 0.25 * Math.pow(1 - light, 1.2)) {
+        if (rnd() < 0.025 + 0.16 * Math.pow(1 - light, 1.2)) {
           const shadowSegs = strandSegments(
             sx, sy, dx, dy, len * (0.75 + rnd() * 0.35), bend * 0.85, crimp, split
           );
@@ -841,9 +838,9 @@ function buildPlushFur(shape) {
     }
   }
 
-  // Dense crimped microfibres: short 4-12 px felted curls lying over the coat,
-  // giving the matte, velvety mass instead of a silky combed look.
-  const microSpacing = 6.8;
+  // Dense wavy microfibres: continuous crimped 5-14 px curls packed between
+  // the long fibres to give the matte, needle-felted body.
+  const microSpacing = 7.05;
   let microRow = 0;
   for (let gy = minY + microSpacing * 0.5; gy < maxY; gy += microSpacing, microRow++) {
     const shift = (microRow & 1) * microSpacing * 0.5;
@@ -855,26 +852,26 @@ function buildPlushFur(shape) {
       const edgeDist = distanceToOutline(edge, sx, sy);
       if (edgeDist < 1.5) continue;
       const [fx, fy] = plushFlow(sx, sy);
-      const jitter = (rnd() - 0.5) * 1.55;
+      const jitter = (rnd() - 0.5) * 1.4;
       const cj = Math.cos(jitter), sj = Math.sin(jitter);
       const dx = fx * cj - fy * sj;
       const dy = fx * sj + fy * cj;
-      const wanted = 4.6 + Math.pow(rnd(), 1.35) * 11;
-      const len = Math.min(wanted, Math.max(3.8, edgeDist * 0.9 + 2));
-      const bend = (rnd() - 0.5) * len * 1;
-      const crimp = (rnd() - 0.5) * len * 0.75;
-      const segs = strandSegments(sx, sy, dx, dy, len, bend, crimp, rnd() < 0.52);
+      const wanted = 6.6 + Math.pow(rnd(), 1.25) * 11.8;
+      const len = Math.min(wanted, Math.max(5.5, edgeDist * 0.9 + 2.5));
+      const bend = (rnd() - 0.5) * len * 0.88;
+      const crimp = (rnd() - 0.5) * len * 0.72;
+      const segs = strandSegments(sx, sy, dx, dy, len, bend, crimp, rnd() < 0.65);
       const widthPick = rnd();
-      const widthIndex = widthPick < 0.58 ? 0 : widthPick < 0.9 ? 1 : 2;
+      const widthIndex = widthPick < 0.55 ? 0 : widthPick < 0.88 ? 1 : 2;
       const opIndex = rnd() < 0.55 ? 0 : 1;
       const tonePick = rnd();
-      const toneIndex = tonePick < 0.28 ? 2 : tonePick < 0.72 ? 1 : 0;
+      const toneIndex = tonePick < 0.3 ? 2 : tonePick < 0.72 ? 1 : 0;
       micro[((widthIndex * 2) + opIndex) * 3 + toneIndex].parts.push(segmentsPath(segs));
     }
   }
 
   // Dark undercoat: coarser, wider, short fibres that show between the strands.
-  const underSpacing = 16.2;
+  const underSpacing = 14.5;
   let underRow = 0;
   for (let gy = minY + underSpacing * 0.5; gy < maxY; gy += underSpacing, underRow++) {
     const shift = (underRow & 1) * underSpacing * 0.5;
@@ -882,7 +879,7 @@ function buildPlushFur(shape) {
       const sx = gx + (rnd() - 0.5) * underSpacing * 0.9;
       const sy = gy + (rnd() - 0.5) * underSpacing * 0.9;
       if (!insidePolygon(edge, sx, sy)) continue;
-      if (rnd() > 0.52) continue;
+      if (rnd() > 0.62) continue;
       const edgeDist = distanceToOutline(edge, sx, sy);
       if (edgeDist < 2) continue;
       const [fx, fy] = plushFlow(sx, sy);
@@ -890,17 +887,17 @@ function buildPlushFur(shape) {
       const cj = Math.cos(jitter), sj = Math.sin(jitter);
       const dx = fx * cj - fy * sj;
       const dy = fx * sj + fy * cj;
-      const len = Math.min(10 + rnd() * 8, Math.max(6, edgeDist * (0.68 + rnd() * 0.42)));
-      const bend = (rnd() - 0.5) * len * 0.5;
-      const segs = strandSegments(sx, sy, dx, dy, len, bend, (rnd() - 0.5) * len * 0.24, rnd() < 0.42);
+      const len = Math.min(12 + rnd() * 9, Math.max(7, edgeDist * (0.68 + rnd() * 0.42)));
+      const bend = (rnd() - 0.5) * len * 0.46;
+      const segs = strandSegments(sx, sy, dx, dy, len, bend, (rnd() - 0.5) * len * 0.22, rnd() < 0.36);
       const wIndex = rnd() < 0.55 ? 0 : 1;
       const opIndex = rnd() < 0.55 ? 0 : 1;
       undercoat[wIndex * 2 + opIndex].parts.push(segmentsPath(segs));
     }
   }
 
-  // Felted halo: dense, short, curly fuzz leaving the silhouette; no long spikes.
-  const haloCount = Math.round(perimeter / 1.48);
+  // Generous velvety halo: 3-4 fine curled fibres per edge point, 3-10 px long.
+  const haloCount = Math.round(perimeter / 2.15);
   const haloPoints = resampleOutline(edge, haloCount);
   for (let i = 0; i < haloPoints.length; i++) {
     const p = haloPoints[i];
@@ -915,17 +912,17 @@ function buildPlushFur(shape) {
     const baseDx = nx * 0.82 + fx * 0.18;
     const baseDy = ny * 0.82 + fy * 0.18;
     const topness = clamp01((-p[1] - 20) / 220);
-    const fibers = rnd() < 0.84 ? 2 : 1;
+    const fibers = 3 + (rnd() < 0.58 ? 1 : 0);
     for (let k = 0; k < fibers; k++) {
-      const lean = (rnd() - 0.5) * 1;
+      const lean = (rnd() - 0.5) * 1.15;
       const cl = Math.cos(lean), sl = Math.sin(lean);
       const ux0 = baseDx * cl - baseDy * sl;
       const uy0 = baseDx * sl + baseDy * cl;
       const norm = Math.hypot(ux0, uy0) || 1;
       const ux = ux0 / norm, uy = uy0 / norm;
-      const len = (1.7 + Math.pow(rnd(), 1.4) * 4.4) * (0.95 + 0.28 * topness);
-      const bend = (rnd() - 0.5) * len * 1.35;
-      const inset = 1 + rnd() * 1.5;
+      const len = Math.min(13.2, (4.1 + Math.pow(rnd(), 1.35) * 8.2) * (0.98 + 0.14 * topness));
+      const bend = (rnd() - 0.5) * len * 1.25;
+      const inset = 1 + rnd() * 1.4;
       const p0 = [p[0] - nx * inset, p[1] - ny * inset];
       const p2 = [p0[0] + ux * len - uy * bend, p0[1] + uy * len + ux * bend];
       const c = [
@@ -933,34 +930,14 @@ function buildPlushFur(shape) {
         p0[1] + uy * len * 0.55 + ux * bend * 0.8
       ];
       const wPick = rnd();
-      const wIndex = wPick < 0.55 ? 0 : wPick < 0.9 ? 1 : 2;
-      const opIndex = rnd() < 0.55 ? 0 : 1;
+      const wIndex = wPick < 0.52 ? 0 : wPick < 0.86 ? 1 : 2;
+      const opIndex = rnd() < 0.52 ? 0 : 1;
       halo[wIndex * 2 + opIndex].parts.push(quadSubpath(p0, c, p2));
-    }
-    if (rnd() < 0.12) {
-      const lean = (rnd() - 0.5) * 1.4;
-      const cl = Math.cos(lean), sl = Math.sin(lean);
-      const ux0 = baseDx * cl - baseDy * sl;
-      const uy0 = baseDx * sl + baseDy * cl;
-      const norm = Math.hypot(ux0, uy0) || 1;
-      const ux = ux0 / norm, uy = uy0 / norm;
-      const len = (3 + rnd() * 3) * (0.9 + 0.22 * topness);
-      const bend = (rnd() - 0.5) * len * 1.45;
-      const inset = 1.6 + rnd() * 1.6;
-      const p0 = [p[0] - nx * inset, p[1] - ny * inset];
-      const p2 = [p0[0] + ux * len - uy * bend, p0[1] + uy * len + ux * bend];
-      const c = [
-        p0[0] + ux * len * 0.5 - uy * bend * 0.8,
-        p0[1] + uy * len * 0.5 + ux * bend * 0.7
-      ];
-      const wIndex = rnd() < 0.6 ? 0 : 1;
-      const opIndex = rnd() < 0.6 ? 0 : 1;
-      guard[wIndex * 2 + opIndex].parts.push(quadSubpath(p0, c, p2));
     }
   }
 
   // A short fringe over the silhouette edge, so the clip line never reads hard.
-  for (let i = 0; i < haloPoints.length; i += 3) {
+  for (let i = 0; i < haloPoints.length; i += 2) {
     const p = haloPoints[i];
     const prev = haloPoints[(i + haloPoints.length - 1) % haloPoints.length];
     const next = haloPoints[(i + 1) % haloPoints.length];
@@ -978,7 +955,7 @@ function buildPlushFur(shape) {
     const uy0 = dx * sl + dy * cl;
     const norm = Math.hypot(ux0, uy0) || 1;
     const ux = ux0 / norm, uy = uy0 / norm;
-    const len = 1 + rnd() * 1.9;
+    const len = 1.4 + rnd() * 2.2;
     const bend = (rnd() - 0.5) * len * 1.25;
     const p0 = [p[0] - nx * 0.3 - tx * (rnd() - 0.5) * 2, p[1] - ny * 0.3 - ty * (rnd() - 0.5) * 2];
     const p2 = [p0[0] + ux * len - uy * bend, p0[1] + uy * len + ux * bend];
@@ -999,7 +976,7 @@ function buildPlushFur(shape) {
     glint: finishShop(glint),
     undercoat: finishShop(undercoat),
     halo: finishShop(halo),
-    guard: finishShop(guard),
+    guard: [],
     front: finishShop(front)
   };
 }
@@ -1103,7 +1080,7 @@ function buildPlushGrainPattern(id, size, specks, fibers, seed, rotate) {
     '" patternUnits="userSpaceOnUse" patternTransform="rotate(' + rotate + ')">' + body + '</pattern>';
 }
 
-const PLUSH_GRAIN = buildPlushGrainPattern('plushGrain', 116, 120, 26, 0x91A3, -9);
+const PLUSH_GRAIN = buildPlushGrainPattern('plushGrain', 116, 100, 20, 0x91A3, -9);
 
 // Matted felt nap: short curled tufts lying in every direction, breaking the
 // brushed flow just enough to read like needle-felted wool up close.
@@ -1140,7 +1117,7 @@ function buildPlushFeltPattern(id, size, tufts, seed, rotate) {
     '" patternUnits="userSpaceOnUse" patternTransform="rotate(' + rotate + ')">' + body + '</pattern>';
 }
 
-const PLUSH_FELT = buildPlushFeltPattern('plushFelt', 138, 60, 0x4D2B, -13);
+const PLUSH_FELT = buildPlushFeltPattern('plushFelt', 138, 50, 0x4D2B, -13);
 
 function buildPlushPadGrain(id, size, specks, seed, rotate) {
   const rnd = mulberry32(seed);
@@ -2007,9 +1984,9 @@ export function composeSvg(settings, options = {}) {
         '<stop offset="1" stop-color="' + pl.deeper + '"/>' +
       '</linearGradient>' +
       '<linearGradient id="plushFurLight" gradientUnits="userSpaceOnUse" x1="-210" y1="-250" x2="200" y2="270">' +
-        '<stop offset="0" stop-color="' + pl.tip + '"/>' +
-        '<stop offset="0.42" stop-color="' + pl.light + '"/>' +
-        '<stop offset="0.8" stop-color="' + pl.mid + '"/>' +
+        '<stop offset="0" stop-color="' + pl.light + '"/>' +
+        '<stop offset="0.42" stop-color="' + pl.mid + '"/>' +
+        '<stop offset="0.8" stop-color="' + pl.base + '"/>' +
         '<stop offset="1" stop-color="' + pl.deep + '"/>' +
       '</linearGradient>' +
       '<linearGradient id="plushFurDark" gradientUnits="userSpaceOnUse" x1="-210" y1="-250" x2="200" y2="270">' +
@@ -2029,15 +2006,15 @@ export function composeSvg(settings, options = {}) {
         '<stop offset="1" stop-color="' + pl.base + '"/>' +
       '</linearGradient>' +
       '<linearGradient id="plushGlint" gradientUnits="userSpaceOnUse" x1="-230" y1="-260" x2="60" y2="120">' +
-        '<stop offset="0" stop-color="#FFF7E8"/>' +
-        '<stop offset="0.45" stop-color="' + pl.glint + '"/>' +
-        '<stop offset="1" stop-color="' + pl.tip + '"/>' +
+        '<stop offset="0" stop-color="' + pl.glint + '"/>' +
+        '<stop offset="0.45" stop-color="' + pl.tip + '"/>' +
+        '<stop offset="1" stop-color="' + pl.light + '"/>' +
       '</linearGradient>' +
       '<linearGradient id="plushHalo" gradientUnits="userSpaceOnUse" x1="-200" y1="-250" x2="190" y2="260">' +
         '<stop offset="0" stop-color="' + pl.tip + '"/>' +
-        '<stop offset="0.35" stop-color="' + pl.light + '"/>' +
-        '<stop offset="0.68" stop-color="' + pl.base + '"/>' +
-        '<stop offset="1" stop-color="' + pl.deep + '"/>' +
+        '<stop offset="0.38" stop-color="' + pl.light + '"/>' +
+        '<stop offset="0.74" stop-color="' + pl.base + '"/>' +
+        '<stop offset="1" stop-color="' + pl.mid + '"/>' +
       '</linearGradient>' +
       '<radialGradient id="plushTop" cx="0.3" cy="0.2" r="0.82">' +
         '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22"/>' +

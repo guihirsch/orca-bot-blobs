@@ -223,12 +223,12 @@ test('plush builds a dense brushed felt coat, crimped microfibres, fuzzy halo an
   const undercoat = layer('bb-plush-undercoat');
   const glint = layer('bb-plush-glint');
 
-  assert.ok(subpaths(fur) > 1500, 'main coat should carry many brushed strands: ' + subpaths(fur));
+  assert.ok(subpaths(fur) > 4000, 'main coat should carry thousands of long brushed strands: ' + subpaths(fur));
   assert.ok(subpaths(micro) > 1700, 'crimped microfibre layer should be dense: ' + subpaths(micro));
-  assert.ok(subpaths(halo) > 1600, 'felted halo should be dense: ' + subpaths(halo));
+  assert.ok(subpaths(halo) > 2000, 'felted halo should be dense and generous: ' + subpaths(halo));
   assert.ok(subpaths(edge) > 250, 'edge fringe should soften the silhouette: ' + subpaths(edge));
-  assert.ok(subpaths(undercoat) > 250, 'dark undercoat should be present: ' + subpaths(undercoat));
-  assert.ok(subpaths(tips) > 500, 'light tips should be plentiful: ' + subpaths(tips));
+  assert.ok(subpaths(undercoat) > 300, 'dark undercoat should be present: ' + subpaths(undercoat));
+  assert.ok(subpaths(tips) > 800, 'light tips should be plentiful: ' + subpaths(tips));
   assert.ok(subpaths(glint) > 80, 'top-left glints should be restrained but present: ' + subpaths(glint));
   assert.ok((fur.match(/<path /g) || []).length >= 12, 'fur is grouped into tone/width paths');
   assert.ok((micro.match(/<path /g) || []).length >= 12, 'microfibres are grouped into tone/width paths');
@@ -259,7 +259,7 @@ test('plush builds a dense brushed felt coat, crimped microfibres, fuzzy halo an
 
   for (const shape of Object.keys(shapes)) {
     const full = composeSvg({ ...defaults, texture: 'plush', shape, color: '#60CC8B' }, { t: 0.6 });
-    assert.ok(Buffer.byteLength(full) < 420 * 1024, shape + ' plush svg exceeds budget: ' + Buffer.byteLength(full));
+    assert.ok(Buffer.byteLength(full) < 500 * 1024, shape + ' plush svg exceeds budget: ' + Buffer.byteLength(full));
     assertNoDuplicateAttributes(full);
   }
 
