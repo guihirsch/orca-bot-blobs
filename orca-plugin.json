@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "bot-blobs",
   "name": "Bot Blobs",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "Animated bot avatars in 6 textures and 16 shapes with 6 face styles: Soft 3D, glossy resin, dense needle-felted plush, crystalline glass with refraction, handmade clay and minimalist matte. Deterministic avatars from a bot name, ready-made pastel styles, editable eye and mouth colors with contrast warning, cursor-aware eyes, 6 states, 5 reactions, PNG or SVG export, in English and Portuguese.",
   "author": {
     "name": "Guilherme Hirsch",
