@@ -9,6 +9,7 @@ import {
 const INK = '#0D1828';
 const CREAM = '#F7F1E6';
 const PLUSH_CREAM = '#F2EADB';
+const GLASS_INK = '#0B1422';
 const PASTELS = ['#60CC8B', '#F06BA6', '#F29B47', '#8D68F4', '#57BFAD', '#EE7648'];
 
 function assertNoDuplicateAttributes(svg) {
@@ -19,6 +20,10 @@ function assertNoDuplicateAttributes(svg) {
     const unique = new Set(names);
     assert.equal(unique.size, names.length, 'duplicate attribute in ' + tag.slice(0, 80));
   }
+}
+
+function glassBackdrop(background = 'noite') {
+  return composeSvg({ ...defaults, texture: 'glass', background }, { t: 0.5 });
 }
 
 test('hex accepts short and long forms and rejects malformed input', () => {
@@ -42,7 +47,7 @@ test('preferences recover defaults from bad or partial records', () => {
     shape: 'blob', texture: 'plush', faceStyle: 'pixel', color: '#AABBCC', eyeColor: '#FF00AA', mouthColor: '#123456',
     background: 'custom', custom: '#00FF00', frame: 'circle', size: 1024, state: 'sleeping'
   });
-  for (const shape of ['cloud', 'flower', 'clover', 'ghost', 'triangle']) {
+  for (const shape of Object.keys(shapes)) {
     assert.equal(preferences(JSON.stringify({ shape })).shape, shape);
   }
   for (const faceStyle of ['bean', 'dots']) {
@@ -56,8 +61,10 @@ test('preferences recover defaults from bad or partial records', () => {
 
 test('every shape produces a distinct SVG and rejects unknown shapes', () => {
   const svgShapes = Object.keys(shapes);
-  assert.equal(svgShapes.length, 11);
-  for (const shape of ['cloud', 'flower', 'clover', 'ghost', 'triangle']) assert.ok(svgShapes.includes(shape));
+  assert.equal(svgShapes.length, 16);
+  for (const shape of ['cloud', 'flower', 'clover', 'ghost', 'triangle', 'drop', 'capsule', 'jelly', 'octopus', 'diamond']) {
+    assert.ok(svgShapes.includes(shape));
+  }
   const rendered = svgShapes.map(shape => composeSvg({ ...defaults, shape }, { t: 0.5 }));
   assert.equal(new Set(rendered).size, svgShapes.length);
   assert.equal(new Set(svgShapes.map(shapePath)).size, svgShapes.length);
@@ -202,12 +209,92 @@ test('every texture renders a distinct finish and rejects unknown textures', () 
   assert.ok(rendered.plush.includes(`fill="${PLUSH_CREAM}"`), 'colourful plush bodies use warm cream felt eyes');
   assert.ok(composeSvg({ ...defaults, texture: 'plush', color: '#B9E937' }).includes('fill="#1E2836"'),
     'very light plush bodies use dark ink eyes');
-  assert.ok(rendered.glass.includes('stop-opacity="0.72"'));
-  assert.ok(rendered.glass.includes('stroke-width="34"'));
+  // Glossy: layered gel/resin volume, subsurface glow, thick rim, curved highlight, secondary highlight.
+  for (const marker of ['id="glossBodyFill"', 'id="glossSubsurface"', 'id="glossRim"', 'id="glossRimGlow"',
+    'id="glossInnerShade"', 'id="glossBounce"', 'id="glossStreak"', 'id="glossDeepRim"', 'id="glossHighlights"']) {
+    assert.ok(rendered.gloss.includes(marker), 'gloss carries ' + marker);
+  }
+  assert.ok(rendered.gloss.includes('fill="url(#glossBodyFill)"'));
+  assert.ok(rendered.gloss.includes('stroke="url(#glossRim)"'));
+  assert.ok(rendered.gloss.includes('url(#eyeFill)'), 'gloss auto eyes use the ice gradient');
+  assert.ok(rendered.gloss.includes('transform="translate(') && rendered.gloss.includes('rotate(-32)'));
+
+  // Glass: refraction, translucent tint, double rim, curved streaks, band, caustic, bubbles and ripple.
+  for (const marker of ['id="glassRefract"', 'feDisplacementMap', 'id="glassTint"', 'id="glassLustre"',
+    'id="glassEdgeTint"', 'id="glassRim"', 'id="glassRimInner"', 'id="glassInnerShade"', 'id="glassInnerBounce"',
+    'id="glassBand"', 'id="glassCaustic"', 'id="glassCausticRim"', 'id="glassHighlights"', 'id="glassBubbles"']) {
+    assert.ok(rendered.glass.includes(marker), 'glass carries ' + marker);
+  }
+  assert.ok(rendered.glass.includes('fill="url(#glassTint)"'));
+  assert.ok(rendered.glass.includes('fill-opacity="0.12"'), 'glass bubbles are translucent');
+  assert.ok(rendered.glass.includes('stop-opacity="0.51"'), 'glass body stays translucent');
+  assert.ok(glassBackdrop().includes('filter="url(#glassRefract)"'), 'glass refracts the background');
+  assert.ok(!glassBackdrop('transparent').includes('filter="url(#glassRefract)"'),
+    'transparent background has no backdrop to refract');
+  assert.ok(rendered.glass.includes(`fill="${GLASS_INK}"`), 'glass auto face uses navy ink on mint');
+  assert.ok(composeSvg({ ...defaults, texture: 'glass', color: '#7C5CFF' }).includes('fill="#FFFFFF"'),
+    'glass purple body uses white face for stronger contrast');
+  assert.ok(composeSvg({ ...defaults, texture: 'glass', color: '#0B1524' }).includes('fill="#FFFFFF"'),
+    'glass dark body uses white face');
+  for (const [, hex] of colors) {
+    const auto = faceColors({ ...defaults, texture: 'glass', color: hex });
+    const contrast = faceContrast({ ...defaults, texture: 'glass', color: hex });
+    assert.ok(contrast.eye >= 4.3, 'glass contrast on ' + hex + ' is ' + contrast.eye.toFixed(2));
+    assert.ok(auto.eye === '#0B1422' || auto.eye === '#FFFFFF');
+  }
+
+  // Matte: near-solid body, paper grain, subtle bevel/contour, minimal highlight, discreet shadow, no halo.
+  for (const marker of ['id="flatBody"', 'id="flatGrain"', 'id="flatRimLight"', 'id="flatRimShade"',
+    'id="flatContour"', 'id="flatEdge"']) {
+    assert.ok(rendered.flat.includes(marker), 'flat carries ' + marker);
+  }
   assert.doesNotMatch(rendered.flat, /id="halo"/);
-  assert.ok(rendered.clay.includes('clayGrain'));
-  assert.ok(rendered.gloss.includes('url(#gloss)'));
+  assert.doesNotMatch(rendered.flat, /glossSubsurface|glassRefract|clayGrain/);
+  assert.ok(rendered.flat.includes('id="flatSheen"') && rendered.flat.includes('opacity="0.08"'),
+    'flat keeps only a minimal curved highlight');
+
+  // Clay: matte body, procedural grain, per-shape marks, pressed clay pads and rosy cheek gradient.
+  for (const marker of ['id="clayBody"', 'id="clayDiffuse"', 'id="clayBounce"', 'id="clayInnerShade"',
+    'id="clayInnerLight"', 'id="clayRimLight"', 'id="clayRimDark"', 'id="clayGrain"', 'id="clayMarks"',
+    'id="clayBlush"', 'id="clayPadForm"', 'id="clayPadFormDark"', 'id="clayPadShadow"', 'id="clayPadGlow"',
+    'id="clayPadGrain"']) {
+    assert.ok(rendered.clay.includes(marker), 'clay carries ' + marker);
+  }
+  assert.ok(rendered.clay.includes('fill="url(#clayPadForm)"'), 'clay auto eyes are pressed clay pads');
+  const clayDark = composeSvg({ ...defaults, texture: 'clay', color: '#0B1524' });
+  assert.ok(clayDark.includes('fill="#F8F1E4"'), 'clay auto face stays warm cream on dark bodies');
+  const clayLime = composeSvg({ ...defaults, texture: 'clay', color: '#B9E937' });
+  assert.ok(clayLime.includes('fill="#1E2836"') && !clayLime.includes('fill="#F8F1E4"'),
+    'clay auto face switches to ink on very light lime');
+  const clayCheeky = composeSvg({ ...defaults, texture: 'clay', faceStyle: 'cheeky', color: '#20C97A' });
+  assert.ok(clayCheeky.includes('fill="url(#clayBlush)"') && clayCheeky.includes('filter="url(#clayBlushBlur)"'),
+    'clay cheeky uses a rosy blurred clay blush');
+  assert.ok(clayCheeky.includes('stop-color="#FF4F86"') && !clayCheeky.includes('fill="#FF6B9A"'),
+    'clay blush is rosy, not the old flat grey-prone blush');
+  const marksOf = svg => (svg.match(/<g id="clayMarks">[\s\S]*?<\/g>/) || [''])[0];
+  const bubblesOf = svg => (svg.match(/<g id="glassBubbles">[\s\S]*?<\/g>/) || [''])[0];
+  const clayBallMarks = marksOf(composeSvg({ ...defaults, texture: 'clay', shape: 'ball' }));
+  const clayCloudMarks = marksOf(composeSvg({ ...defaults, texture: 'clay', shape: 'cloud' }));
+  assert.ok(clayBallMarks.includes('<ellipse ') && clayBallMarks.includes('<path '), 'clay marks combine soft dents and strokes');
+  assert.notEqual(clayBallMarks, clayCloudMarks, 'clay marks vary per shape');
+  const glassBallBubbles = bubblesOf(composeSvg({ ...defaults, texture: 'glass', shape: 'ball' }));
+  const glassCloudBubbles = bubblesOf(composeSvg({ ...defaults, texture: 'glass', shape: 'cloud' }));
+  assert.ok(glassBallBubbles.includes('<circle '), 'glass carries micro bubbles');
+  assert.notEqual(glassBallBubbles, glassCloudBubbles, 'glass bubbles follow the shape interior');
   assert.throws(() => composeSvg({ ...defaults, texture: 'veludo' }));
+});
+
+test('new material textures stay deterministic and compact across every shape', () => {
+  for (const texture of ['gloss', 'glass', 'clay', 'flat']) {
+    for (const shape of Object.keys(shapes)) {
+      const settings = { ...defaults, texture, shape };
+      const first = composeSvg(settings, { t: 0.6 });
+      assert.equal(composeSvg(settings, { t: 0.6 }), first, texture + '/' + shape + ' should be deterministic');
+      assert.ok(!first.includes('undefined') && !first.includes('NaN'), texture + '/' + shape + ' has invalid numbers');
+      assert.ok(Buffer.byteLength(first) < 100 * 1024,
+        texture + '/' + shape + ' SVG should stay compact: ' + Buffer.byteLength(first));
+    }
+  }
 });
 
 test('plush builds a dense brushed felt coat, crimped microfibres, fuzzy halo and feather-light frames', () => {
@@ -418,7 +505,11 @@ test('eye and mouth colours can be customised independently', () => {
   assert.deepEqual(faceColors({ ...defaults, texture: 'plush' }), { eye: PLUSH_CREAM, mouth: PLUSH_CREAM });
   assert.deepEqual(faceColors({ ...defaults, texture: 'plush', eyeColor: '#123456' }), { eye: '#123456', mouth: PLUSH_CREAM });
   assert.deepEqual(faceColors({ ...defaults, texture: 'plush', color: '#B9E937' }), { eye: '#1E2836', mouth: '#1E2836' });
-  assert.deepEqual(faceColors({ ...defaults, texture: 'glass' }), { eye: '#152232', mouth: '#152232' });
+  assert.deepEqual(faceColors({ ...defaults, texture: 'glass' }), { eye: '#0B1422', mouth: '#0B1422' });
+  assert.deepEqual(faceColors({ ...defaults, texture: 'clay' }), { eye: '#F8F1E4', mouth: '#F8F1E4' });
+  assert.deepEqual(faceColors({ ...defaults, texture: 'clay', color: '#B9E937' }), { eye: '#1E2836', mouth: '#1E2836' });
+  assert.deepEqual(faceColors({ ...defaults, texture: 'gloss' }), { eye: '#FFFFFF', mouth: '#FFFFFF' });
+  assert.deepEqual(faceColors({ ...defaults, texture: 'flat' }), { eye: '#1E2836', mouth: '#1E2836' });
   for (const color of PASTELS) {
     const auto = faceColors({ ...defaults, texture: 'soft', color });
     assert.deepEqual(auto, { eye: INK, mouth: INK }, 'soft auto face on ' + color);
@@ -430,8 +521,8 @@ test('eye and mouth colours can be customised independently', () => {
   assert.equal(fallback, composeSvg(defaults));
 });
 
-test('all eleven shapes compose cleanly in every texture', () => {
-  assert.deepEqual(Object.keys(shapes), ['ball', 'cube', 'egg', 'blob', 'heart', 'star', 'cloud', 'flower', 'clover', 'ghost', 'triangle']);
+test('all sixteen shapes compose cleanly in every texture', () => {
+  assert.deepEqual(Object.keys(shapes), ['ball', 'cube', 'egg', 'blob', 'heart', 'star', 'cloud', 'flower', 'clover', 'ghost', 'triangle', 'drop', 'capsule', 'jelly', 'octopus', 'diamond']);
   const paths = new Set();
   for (const shape of Object.keys(shapes)) {
     paths.add(shapePath(shape));
@@ -481,7 +572,7 @@ test('face styles render distinct finishes and the new bean and dots faces adapt
     for (const reaction of Object.keys(reactions)) {
       assertNoDuplicateAttributes(composeSvg({ ...defaults, faceStyle }, { reaction, p: 0.5 }));
     }
-    for (const shape of ['cloud', 'flower', 'clover', 'ghost', 'triangle']) {
+    for (const shape of Object.keys(shapes)) {
       assertNoDuplicateAttributes(composeSvg({ ...defaults, faceStyle, shape }, { t: 0.4 }));
     }
   }
@@ -604,5 +695,5 @@ test('every shape works with every texture, state and reaction', () => {
     }
   }
   assert.equal(count, shapeList.length * textureList.length * stateList.length * reactionList.length);
-  assert.ok(count >= 11 * 6 * 6 * 5);
+  assert.ok(count >= 16 * 6 * 6 * 5);
 });

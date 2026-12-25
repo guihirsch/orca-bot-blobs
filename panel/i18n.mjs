@@ -13,7 +13,12 @@ export const LABELS = {
     flower: ['Flor', 'Flower'],
     clover: ['Trevo', 'Clover'],
     ghost: ['Fantasma', 'Ghost'],
-    triangle: ['Triângulo', 'Triangle']
+    triangle: ['Triângulo', 'Triangle'],
+    drop: ['Gota', 'Drop'],
+    capsule: ['Cápsula', 'Capsule'],
+    jelly: ['Medusa', 'Jellyfish'],
+    octopus: ['Polvo', 'Octopus'],
+    diamond: ['Losango', 'Diamond']
   },
   textures: {
     soft: ['Soft 3D', 'Soft 3D'],

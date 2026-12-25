@@ -14,7 +14,12 @@ export const shapes = {
   flower: { name: 'Flor' },
   clover: { name: 'Trevo' },
   ghost: { name: 'Fantasma' },
-  triangle: { name: 'Triângulo' }
+  triangle: { name: 'Triângulo' },
+  drop: { name: 'Gota' },
+  capsule: { name: 'Cápsula' },
+  jelly: { name: 'Medusa' },
+  octopus: { name: 'Polvo' },
+  diamond: { name: 'Losango' }
 };
 
 export const textures = {
@@ -122,19 +127,19 @@ const BLOB_SEGMENTS = [
 ];
 
 const HEART_SEGMENTS = [
-  [[0, 258], [-80, 182], [-272, 42], [-272, -100]],
-  [[-272, -100], [-272, -220], [-160, -282], [-80, -282]],
-  [[-80, -282], [-36, -282], [-8, -256], [0, -222]],
-  [[0, -222], [8, -256], [36, -282], [80, -282]],
-  [[80, -282], [160, -282], [272, -220], [272, -100]],
-  [[272, -100], [272, 42], [80, 182], [0, 258]]
+  [[0, 274], [-80, 258], [-276, 116], [-276, -86]],
+  [[-276, -86], [-276, -210], [-176, -286], [-82, -286]],
+  [[-82, -286], [-36, -286], [-8, -258], [0, -222]],
+  [[0, -222], [8, -258], [36, -286], [82, -286]],
+  [[82, -286], [176, -286], [276, -210], [276, -86]],
+  [[276, -86], [276, 116], [80, 258], [0, 274]]
 ];
 
 const STAR_VERTICES = (() => {
   const points = [];
-  const outer = 286;
-  const inner = 150;
-  const cy = -8;
+  const outer = 288;
+  const inner = 168;
+  const cy = -2;
   for (let i = 0; i < 10; i++) {
     const angle = -Math.PI / 2 + i * Math.PI / 5;
     const radius = i % 2 === 0 ? outer : inner;
@@ -142,6 +147,28 @@ const STAR_VERTICES = (() => {
   }
   return points;
 })();
+const STAR_FRAC = 0.21;
+
+const DROP_SEGMENTS = [
+  [[0, -286], [22, -286], [42, -252], [66, -210]],
+  [[66, -210], [140, -96], [250, 14], [250, 118]],
+  [[250, 118], [250, 216], [144, 286], [0, 286]],
+  [[0, 286], [-144, 286], [-250, 216], [-250, 118]],
+  [[-250, 118], [-250, 14], [-140, -96], [-66, -210]],
+  [[-66, -210], [-42, -252], [-22, -286], [0, -286]]
+];
+
+const CAPSULE_SEGMENTS = [
+  [[-285, 0], [-285, -108], [-196, -188], [-96, -188]],
+  [[-96, -188], [-32, -192], [32, -192], [96, -188]],
+  [[96, -188], [196, -188], [285, -108], [285, 0]],
+  [[285, 0], [285, 108], [196, 188], [96, 188]],
+  [[96, 188], [32, 192], [-32, 192], [-96, 188]],
+  [[-96, 188], [-196, 188], [-285, 108], [-285, 0]]
+];
+
+const DIAMOND_VERTICES = [[0, -332], [308, 0], [0, 332], [-308, 0]];
+const DIAMOND_FRAC = 0.3;
 
 function cubicsPath(segments) {
   const start = segments[0][0];
@@ -241,32 +268,50 @@ function unionOutline(blobs, count) {
 }
 
 const CLOUD_SEGMENTS = catmullSegments(unionOutline([
-  [0, -78, 172, 136],
-  [-166, 42, 116, 102],
-  [166, 42, 116, 102],
-  [-94, 119, 102, 96],
-  [94, 119, 102, 96],
-  [0, 143, 86, 82]
+  [0, -82, 168, 134],
+  [-170, 36, 114, 98],
+  [170, 36, 114, 98],
+  [-124, 124, 98, 90],
+  [124, 124, 98, 90],
+  [0, 146, 86, 78]
 ], 72), 1);
 
 const FLOWER_SEGMENTS = catmullSegments(unionOutline(
   Array.from({ length: 6 }, (_, i) => {
     const angle = -Math.PI / 2 + (i * Math.PI) / 3;
-    return [Math.cos(angle) * 160, Math.sin(angle) * 160, 108, 108];
+    return [Math.cos(angle) * 162, Math.sin(angle) * 162, 110, 110];
   }), 72), 1);
 
 const CLOVER_SEGMENTS = catmullSegments(unionOutline([
-  [-120, -120, 150, 150],
-  [120, -120, 150, 150],
-  [-120, 120, 150, 150],
-  [120, 120, 150, 150]
+  [-124, -124, 156, 156],
+  [124, -124, 156, 156],
+  [-124, 124, 156, 156],
+  [124, 124, 156, 156]
 ], 64), 1);
 
+const JELLY_SEGMENTS = catmullSegments(unionOutline([
+  [0, -64, 244, 222],
+  [-188, 24, 94, 114],
+  [188, 24, 94, 114],
+  [-170, 120, 78, 150],
+  [0, 126, 70, 152],
+  [170, 120, 78, 150]
+], 108), 1);
+
+const OCTOPUS_SEGMENTS = catmullSegments(unionOutline([
+  [0, -76, 264, 210],
+  [-216, 170, 60, 118],
+  [-72, 170, 60, 118],
+  [72, 170, 60, 118],
+  [216, 170, 60, 118]
+], 96), 1);
+
 const GHOST_HALF = [
-  [0, -278], [95, -267], [170, -225], [212, -150], [228, -60],
-  [230, 40], [228, 150], [224, 205], [206, 242], [168, 258],
-  [132, 252], [112, 228], [100, 204], [86, 184], [68, 188],
-  [50, 212], [42, 240], [28, 260], [0, 268]
+  [0, -286], [98, -277], [180, -234], [228, -156], [244, -62],
+  [248, 34], [246, 136], [238, 198],
+  [228, 232], [202, 252], [170, 250], [148, 232],
+  [132, 210], [120, 178], [102, 166],
+  [84, 172], [74, 202], [66, 236], [44, 262], [22, 272], [0, 274]
 ];
 const GHOST_SEGMENTS = catmullSegments(
   GHOST_HALF.concat(GHOST_HALF.slice(1, -1).reverse().map(([x, y]) => [-x, y])), 1);
@@ -280,12 +325,17 @@ const SHAPE_PATHS = {
   egg: cubicsPath(EGG_SEGMENTS),
   blob: cubicsPath(BLOB_SEGMENTS),
   heart: cubicsPath(HEART_SEGMENTS),
-  star: roundedPolygonPath(STAR_VERTICES, 0.16),
+  star: roundedPolygonPath(STAR_VERTICES, STAR_FRAC),
   cloud: cubicsPath(CLOUD_SEGMENTS),
   flower: cubicsPath(FLOWER_SEGMENTS),
   clover: cubicsPath(CLOVER_SEGMENTS),
   ghost: cubicsPath(GHOST_SEGMENTS),
-  triangle: roundedPolygonPath(TRIANGLE_VERTICES, TRIANGLE_FRAC)
+  triangle: roundedPolygonPath(TRIANGLE_VERTICES, TRIANGLE_FRAC),
+  drop: cubicsPath(DROP_SEGMENTS),
+  capsule: cubicsPath(CAPSULE_SEGMENTS),
+  jelly: cubicsPath(JELLY_SEGMENTS),
+  octopus: cubicsPath(OCTOPUS_SEGMENTS),
+  diamond: roundedPolygonPath(DIAMOND_VERTICES, DIAMOND_FRAC)
 };
 
 const EYE_L = -78;
@@ -306,7 +356,7 @@ const INK = '#1E2836';
 const SOFT_INK = '#0D1828';
 const CREAM_INK = '#F7F1E6';
 const PLUSH_CREAM_INK = '#F2EADB';
-const SHAPE_FACE_DY = { ghost: -58, triangle: -48, clover: -12 };
+const SHAPE_FACE_DY = { ghost: -58, triangle: -48, clover: -12, jelly: -50, octopus: -58, drop: 22 };
 
 const TEXTURE_PARAMS = {
   soft: {
@@ -315,7 +365,7 @@ const TEXTURE_PARAMS = {
     stops: [[0, 'light'], [0.18, 'mid'], [0.44, 'base'], [0.78, 'deep'], [1, 'deeper']]
   },
   gloss: {
-    shadow: 0.4, halo: [0.56, 0.25], light: 0.82, mid: 0.34, deep: 0.32, deeper: 0.55, rim: 0.68,
+    shadow: 0.44, halo: [0.36, 0.12], light: 0.82, mid: 0.34, deep: 0.32, deeper: 0.55, rim: 0.68,
     sheen: [0.72, 0.14], rimGlow: [0.7, 0.2], rimStroke: [0.05, 0.2, 0.9],
     stops: [[0, 'light'], [0.26, 'mid'], [0.58, 'base'], [0.88, 'deep'], [1, 'deeper']]
   },
@@ -325,17 +375,17 @@ const TEXTURE_PARAMS = {
     stops: [[0, 'light'], [0.22, 'mid'], [0.5, 'base'], [0.8, 'deep'], [1, 'deeper']]
   },
   glass: {
-    shadow: 0.26, halo: [0.42, 0.18], light: 0.8, mid: 0.4, deep: 0.3, deeper: 0.5, rim: 0.72,
+    shadow: 0.28, halo: [0.32, 0.1], light: 0.8, mid: 0.4, deep: 0.3, deeper: 0.5, rim: 0.72,
     sheen: [0.55, 0.12], rimGlow: [0.9, 0.35], rimStroke: [0.12, 0.35, 0.95],
     stops: [[0, 'light', 0.96], [0.3, 'mid', 0.84], [0.58, 'base', 0.72], [0.86, 'deep', 0.8], [1, 'deeper', 0.9]]
   },
   clay: {
-    shadow: 0.38, halo: [0.44, 0.2], light: 0.48, mid: 0.2, deep: 0.28, deeper: 0.48, rim: 0.5,
+    shadow: 0.4, halo: [0.22, 0.06], light: 0.48, mid: 0.2, deep: 0.28, deeper: 0.48, rim: 0.5,
     sheen: [0.4, 0.08], rimGlow: [0.45, 0.14], rimStroke: [0, 0.12, 0.45],
     stops: [[0, 'light'], [0.36, 'mid'], [0.68, 'base'], [0.92, 'deep'], [1, 'deeper']]
   },
   flat: {
-    shadow: 0.16, halo: null, light: 0.2, mid: 0.1, deep: 0.2, deeper: 0.35, rim: 0.3,
+    shadow: 0.22, halo: null, light: 0.2, mid: 0.1, deep: 0.2, deeper: 0.35, rim: 0.3,
     sheen: [0, 0], rimGlow: [0, 0], rimStroke: [0, 0, 0],
     stops: [[0, 'base'], [1, 'base']]
   }
@@ -502,13 +552,39 @@ function outlinePoints(shape) {
   }
   if (shape === 'egg') return sampleCubics(EGG_SEGMENTS, 20);
   if (shape === 'heart') return sampleCubics(HEART_SEGMENTS, 22);
-  if (shape === 'star') return sampleRoundedPolygon(STAR_VERTICES, 0.16, 8);
+  if (shape === 'star') return sampleRoundedPolygon(STAR_VERTICES, STAR_FRAC, 8);
   if (shape === 'cloud') return sampleCubics(CLOUD_SEGMENTS, 8);
   if (shape === 'flower') return sampleCubics(FLOWER_SEGMENTS, 8);
   if (shape === 'clover') return sampleCubics(CLOVER_SEGMENTS, 8);
   if (shape === 'ghost') return sampleCubics(GHOST_SEGMENTS, 8);
   if (shape === 'triangle') return sampleRoundedPolygon(TRIANGLE_VERTICES, TRIANGLE_FRAC, 8);
+  if (shape === 'drop') return sampleCubics(DROP_SEGMENTS, 16);
+  if (shape === 'capsule') return sampleCubics(CAPSULE_SEGMENTS, 16);
+  if (shape === 'jelly') return sampleCubics(JELLY_SEGMENTS, 8);
+  if (shape === 'octopus') return sampleCubics(OCTOPUS_SEGMENTS, 8);
+  if (shape === 'diamond') return sampleRoundedPolygon(DIAMOND_VERTICES, DIAMOND_FRAC, 8);
   return sampleCubics(BLOB_SEGMENTS, 18);
+}
+
+const SHAPE_BOUNDS_CACHE = new Map();
+function shapeBounds(shape) {
+  let bounds = SHAPE_BOUNDS_CACHE.get(shape);
+  if (bounds) return bounds;
+  const points = resampleOutline(outlinePoints(shape), 144);
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const [x, y] of points) {
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  }
+  bounds = {
+    minX, maxX, minY, maxY,
+    w: maxX - minX, h: maxY - minY,
+    cx: (minX + maxX) / 2, cy: (minY + maxY) / 2
+  };
+  SHAPE_BOUNDS_CACHE.set(shape, bounds);
+  return bounds;
 }
 
 function resampleOutline(points, count) {
@@ -551,7 +627,8 @@ function smoothClosedPath(points) {
 function buildPlushPath(shape) {
   const seeds = {
     ball: 101, cube: 131, egg: 157, blob: 191, heart: 223, star: 269,
-    cloud: 307, flower: 331, clover: 353, ghost: 379, triangle: 397
+    cloud: 307, flower: 331, clover: 353, ghost: 379, triangle: 397,
+    drop: 409, capsule: 431, jelly: 449, octopus: 463, diamond: 479
   };
   const rnd = mulberry32(seeds[shape]);
   const base = resampleOutline(outlinePoints(shape), 200);
@@ -581,7 +658,8 @@ const PLUSH_PATHS = Object.fromEntries(Object.keys(SHAPE_PATHS).map(shape => [sh
 
 const PLUSH_SEEDS = {
   ball: 211, cube: 229, egg: 251, blob: 277, heart: 293, star: 313,
-  cloud: 331, flower: 347, clover: 359, ghost: 367, triangle: 373
+  cloud: 331, flower: 347, clover: 359, ghost: 367, triangle: 373,
+  drop: 389, capsule: 401, jelly: 419, octopus: 433, diamond: 443
 };
 
 function compactNumber(value) {
@@ -990,36 +1068,6 @@ function plushFur(shape) {
   return fur;
 }
 
-function buildGrainPattern(id, size, count, strokeCount, maxOpacity) {
-  const rnd = mulberry32(size * 17 + count);
-  let body = '';
-  for (let i = 0; i < strokeCount; i++) {
-    const x = 4 + rnd() * (size - 8);
-    const y = 4 + rnd() * (size - 22);
-    const len = 7 + rnd() * 11;
-    const bend = (rnd() - 0.5) * 8;
-    const white = rnd() < 0.58;
-    const color = white ? '#FFFFFF' : '#000000';
-    const opacity = (white ? 0.1 + rnd() * (maxOpacity - 0.06) : 0.04 + rnd() * (maxOpacity * 0.55));
-    body += '<path d="M ' + fmt(x) + ' ' + fmt(y) + ' q ' + fmt(bend) + ' ' + fmt(len * 0.5) + ' ' +
-      fmt(bend * 0.4) + ' ' + fmt(len) + '" fill="none" stroke="' + color + '" stroke-width="' +
-      fmt(1.1 + rnd() * 1.5) + '" stroke-linecap="round" opacity="' + fmt(opacity) + '"/>';
-  }
-  for (let i = 0; i < count; i++) {
-    const x = 3 + rnd() * (size - 6);
-    const y = 3 + rnd() * (size - 6);
-    const white = rnd() < 0.5;
-    const color = white ? '#FFFFFF' : '#000000';
-    const opacity = white ? 0.08 + rnd() * maxOpacity * 0.7 : 0.04 + rnd() * maxOpacity * 0.45;
-    body += '<circle cx="' + fmt(x) + '" cy="' + fmt(y) + '" r="' + fmt(0.7 + rnd() * 1.3) +
-      '" fill="' + color + '" opacity="' + fmt(opacity) + '"/>';
-  }
-  return '<pattern id="' + id + '" width="' + size + '" height="' + size + '" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)">' +
-    body + '</pattern>';
-}
-
-const CLAY_GRAIN = buildGrainPattern('clayGrain', 132, 22, 10, 0.09);
-
 // Fine silicone grain: tiny baked specks, soft enough to stay clean at small sizes.
 function buildSoftGrain(id, size, seed) {
   const rnd = mulberry32(seed);
@@ -1266,9 +1314,45 @@ function feltPathPad(d, f, tx, ty, scale) {
     '</g>';
 }
 
+// Pressed clay pad: matte piece with soft embedding shadow, chubby bevel and
+// only a diffuse warm lift, never a hard specular dot.
+function clayPad(style, cx, cy, rx, ry, f, opts = {}) {
+  const shadowDy = opts.shadowDy ?? 5.2;
+  const embed = padTag(style, cx, cy + shadowDy, rx + 2.6, ry + 2.6,
+    'fill="' + f.embedTint + '" opacity="0.36" filter="url(#clayPadShadow)"');
+  const seat = padTag(style, cx, cy + 1.5, rx + 1.5, ry + 1.5,
+    'fill="' + f.embedTint + '" opacity="0.28" filter="url(#clayPadBlur)"');
+  const base = padTag(style, cx, cy, rx, ry, 'fill="' + f.fill + '"');
+  const form = padTag(style, cx, cy, rx, ry, 'fill="url(#' + (f.dark ? 'clayPadFormDark' : 'clayPadForm') + ')"');
+  const grain = padTag(style, cx, cy, rx, ry, 'fill="url(#clayPadGrain)" opacity="' + (f.dark ? '0.35' : '0.55') + '"');
+  const lift = padTag(style, cx - rx * 0.16, cy - ry * 0.2, rx * 0.62, ry * 0.46,
+    'fill="#FFFFFF" opacity="' + (f.dark ? '0.055' : '0.105') + '" filter="url(#clayPadGlow)"');
+  return '<g>' + embed + seat + base + form + grain + lift + '</g>';
+}
+
+function clayPathPad(d, f, tx, ty, scale) {
+  return '<g transform="translate(' + fmt(tx) + ' ' + fmt(ty) + ') scale(' + fmt(scale) + ')">' +
+    '<path d="' + d + '" transform="translate(0 4.5)" fill="' + f.embedTint + '" opacity="0.34" filter="url(#clayPadShadow)"/>' +
+    '<path d="' + d + '" transform="translate(0 1.4)" fill="' + f.embedTint + '" opacity="0.26" filter="url(#clayPadBlur)"/>' +
+    '<path d="' + d + '" fill="' + f.fill + '"/>' +
+    '<path d="' + d + '" fill="url(#' + (f.dark ? 'clayPadFormDark' : 'clayPadForm') + ')"/>' +
+    '<path d="' + d + '" fill="url(#clayPadGrain)" opacity="' + (f.dark ? '0.32' : '0.5') + '"/>' +
+    '<ellipse cx="-4" cy="-11" rx="8" ry="4.5" fill="#FFFFFF" opacity="' + (f.dark ? '0.07' : '0.13') + '" filter="url(#clayPadGlow)"/>' +
+    '</g>';
+}
+
 // Felted thread: a soft halo stroke under a rounded core, used for stitched
 // mouths, closed eyes and eyebrows so they never look like hard vectors.
 function threadPath(d, f, width = 13) {
+  if (f.clay) {
+    const core = Math.max(7, width - 2);
+    const edge = ' fill="none" stroke-linecap="round" stroke-linejoin="round"';
+    return '<path d="' + d + '" transform="translate(0 2.6)" stroke="' + f.embedTint + '" stroke-width="' +
+      fmt(core + 2.2) + '" opacity="0.32" filter="url(#clayPadBlur)"' + edge + '/>' +
+      '<path d="' + d + '" stroke="' + f.stroke + '" stroke-width="' + fmt(core) + '"' + edge + '/>' +
+      '<path d="' + d + '" transform="translate(-0.6 -1.1)" stroke="' + f.strokeLight + '" stroke-width="' +
+      fmt(core * 0.24) + '" opacity="0.34"' + edge + '/>';
+  }
   if (!f.felt) return '<path d="' + d + '" ' + strokeAttrs(f, width) + '/>';
   const core = Math.max(7.5, width - 2.5);
   return '<path d="' + d + '" fill="none" stroke="' + f.stroke + '" stroke-width="' + fmt(core + 5) +
@@ -1290,6 +1374,14 @@ function cheekBlush(f) {
     return '<ellipse cx="-118" cy="46" rx="34" ry="18" fill="url(#plushBlush)" filter="url(#plushBlushBlur)"/>' +
       '<ellipse cx="118" cy="46" rx="34" ry="18" fill="url(#plushBlush)" filter="url(#plushBlushBlur)"/>';
   }
+  if (f.clay) {
+    return '<ellipse cx="-118" cy="46" rx="29" ry="14.5" fill="url(#clayBlush)" filter="url(#clayBlushBlur)"/>' +
+      '<ellipse cx="118" cy="46" rx="29" ry="14.5" fill="url(#clayBlush)" filter="url(#clayBlushBlur)"/>';
+  }
+  if (f.flat) {
+    return '<ellipse cx="-120" cy="46" rx="30" ry="16" fill="#FF5C90" opacity="0.36"/>' +
+      '<ellipse cx="120" cy="46" rx="30" ry="16" fill="#FF5C90" opacity="0.36"/>';
+  }
   return '<ellipse cx="-120" cy="46" rx="30" ry="16" fill="#FF6B9A" opacity="0.3"/>' +
     '<ellipse cx="120" cy="46" rx="30" ry="16" fill="#FF6B9A" opacity="0.3"/>';
 }
@@ -1309,10 +1401,12 @@ function eyesOpen(dx, dy, rx, ry, f) {
     const cxR = DOT_X + dx * 0.6 + shift.x;
     const cy = DOTS_Y + dy * 0.6 + shift.y * 0.7;
     const squash = Math.max(0.22, Math.min(1, ry / 48));
-    const draw = cx => f.felt
-      ? feltPad('dots', cx, cy, DOT_R * 0.96, DOT_R * squash * 0.96, f, { shadowDy: 5, fuzz: 1.6 })
-      : eyeSocket(cx, cy, DOT_R, DOT_R * squash, f) +
-        eyeMarkup(cx, cy, DOT_R, DOT_R * squash, 'fill="' + f.fill + '"', style);
+    const draw = cx => f.clay
+      ? clayPad('dots', cx, cy, DOT_R * 0.96, DOT_R * squash * 0.96, f, { shadowDy: 4.5 })
+      : f.felt
+        ? feltPad('dots', cx, cy, DOT_R * 0.96, DOT_R * squash * 0.96, f, { shadowDy: 5, fuzz: 1.6 })
+        : eyeSocket(cx, cy, DOT_R, DOT_R * squash, f) +
+          eyeMarkup(cx, cy, DOT_R, DOT_R * squash, 'fill="' + f.fill + '"', style);
     return draw(cxL) + draw(cxR);
   }
   if (style === 'bean') { rx = 31 * (rx / 32); ry = 66 * (ry / 48); }
@@ -1326,6 +1420,7 @@ function eyesOpen(dx, dy, rx, ry, f) {
   const rxx = EYE_R + dx + shift.x;
   const cy = EYE_Y + dy + shift.y;
   const eye = cx => {
+    if (f.clay) return clayPad(style, cx, cy, rx, ry, f);
     if (f.felt) return feltPad(style, cx, cy, rx, ry, f);
     return eyeSocket(cx, cy, rx, ry, f) +
       eyeMarkup(cx, cy, rx, ry, 'fill="' + f.fill + '"', style);
@@ -1373,8 +1468,10 @@ function openMouth(dy, width, depth, f) {
     return feltPad('classic', 0, MOUTH_Y - 22 + dy + depth * 0.44, width * 0.9, Math.max(10, depth * 0.42), f,
       { shadowDy: 4.5, fuzz: 1.2 });
   }
-  return '<path d="M ' + fmt(-width) + ' ' + fmt(MOUTH_Y - 22 + dy) + ' Q 0 ' + fmt(MOUTH_Y - 22 + dy + depth) +
-    ' ' + fmt(width) + ' ' + fmt(MOUTH_Y - 22 + dy) + ' Z" fill="' + f.fill + '"/>';
+  const d = 'M ' + fmt(-width) + ' ' + fmt(MOUTH_Y - 22 + dy) + ' Q 0 ' + fmt(MOUTH_Y - 22 + dy + depth) +
+    ' ' + fmt(width) + ' ' + fmt(MOUTH_Y - 22 + dy) + ' Z';
+  if (f.clay) return clayPathPad(d, f, 0, 0, 1);
+  return '<path d="' + d + '" fill="' + f.fill + '"/>';
 }
 
 function blinkAt(t) {
@@ -1513,11 +1610,20 @@ function stateOverlay(state, t, accent, bob) {
   return '';
 }
 
+const GLASS_INK = '#0B1422';
+const GLASS_LIGHT = '#FFFFFF';
+const CLAY_FACE = '#F8F1E4';
+
+function glassFaceHex(base) {
+  return contrastRatio(GLASS_INK, base) >= contrastRatio(GLASS_LIGHT, base) ? GLASS_INK : GLASS_LIGHT;
+}
+
 function autoFaceHex(texture, base) {
   const lum = luminance(base);
-  if (texture === 'gloss' || texture === 'clay') return '#FFFFFF';
+  if (texture === 'gloss') return '#FFFFFF';
+  if (texture === 'clay') return lum > 0.72 ? INK : CLAY_FACE;
   if (texture === 'plush') return lum <= 0.7 ? PLUSH_CREAM_INK : INK;
-  if (texture === 'glass') return lum < 0.28 ? '#EAF6FF' : '#152232';
+  if (texture === 'glass') return glassFaceHex(base);
   if (texture === 'soft') return lum >= 0.3 ? SOFT_INK : CREAM_INK;
   return lum < 0.28 ? CREAM_INK : INK;
 }
@@ -1635,6 +1741,65 @@ function prepare(settings, options = {}) {
   };
 }
 
+function mixHex(a, b, t) {
+  const A = hexToRgb(a);
+  const B = hexToRgb(b);
+  const toHex = value => Math.round(Math.min(255, Math.max(0, value))).toString(16).padStart(2, '0');
+  return ('#' + toHex(A[0] + (B[0] - A[0]) * t) + toHex(A[1] + (B[1] - A[1]) * t) + toHex(A[2] + (B[2] - A[2]) * t)).toUpperCase();
+}
+
+function glossColors(base) {
+  const { h, s, l } = rgbToHsl(hexToRgb(base));
+  return {
+    top: hslToHex(h, clamp01(s * 0.9), clamp01(l + (1 - l) * 0.4)),
+    light: hslToHex(h, clamp01(s * 0.97), clamp01(l + (1 - l) * 0.2)),
+    base: hslToHex(h, clamp01(s * 1.02), l),
+    rich: hslToHex(h, clamp01(s * 1.08), clamp01(l * 0.88)),
+    deep: hslToHex(h, clamp01(s * 1.14), clamp01(l * 0.72)),
+    deeper: hslToHex(h, clamp01(s * 1.2), clamp01(l * 0.53)),
+    rim: hslToHex(h, clamp01(s * 0.72), clamp01(l + (1 - l) * 0.58)),
+    shade: hslToHex(h, clamp01(s * 1.15), clamp01(l * 0.34))
+  };
+}
+
+function glassColors(base) {
+  const { h, s, l } = rgbToHsl(hexToRgb(base));
+  return {
+    bright: hslToHex(h, clamp01(s * 0.78), clamp01(l + (1 - l) * 0.86)),
+    light: hslToHex(h, clamp01(s * 0.98), clamp01(l + (1 - l) * 0.5)),
+    base: hslToHex(h, clamp01(s * 1.1), clamp01(Math.min(0.92, l * 1.04 + 0.02))),
+    tint: hslToHex(h, clamp01(s * 1.14), l),
+    deep: hslToHex(h, clamp01(s * 1.16), clamp01(l * 0.72)),
+    deeper: hslToHex(h, clamp01(s * 1.22), clamp01(l * 0.46)),
+    rim: hslToHex(h, clamp01(s * 0.8), clamp01(l + (1 - l) * 0.8))
+  };
+}
+
+function clayColors(base) {
+  const { h, s, l } = rgbToHsl(hexToRgb(base));
+  return {
+    top: hslToHex(h + 0.008, clamp01(s * 0.98), clamp01(l + (1 - l) * 0.44)),
+    light: hslToHex(h + 0.006, clamp01(s * 1.02), clamp01(l + (1 - l) * 0.24)),
+    base: hslToHex(h, clamp01(s * 1.07), clamp01(l * 0.99)),
+    mid: hslToHex(h - 0.004, clamp01(s * 1.1), clamp01(l * 0.86)),
+    deep: hslToHex(h - 0.01, clamp01(s * 1.12), clamp01(l * 0.71)),
+    deeper: hslToHex(h - 0.018, clamp01(s * 1.14), clamp01(l * 0.52)),
+    rim: hslToHex(h + 0.01, clamp01(s * 0.88), clamp01(l + (1 - l) * 0.62)),
+    shade: mixHex(hslToHex(h - 0.03, clamp01(s * 1.1), clamp01(l * 0.5)), '#5B3828', 0.36)
+  };
+}
+
+function flatColors(base) {
+  const { h, s, l } = rgbToHsl(hexToRgb(base));
+  return {
+    top: hslToHex(h, clamp01(s * 0.99), clamp01(l + (1 - l) * 0.09)),
+    base: hslToHex(h, clamp01(s * 1.01), l),
+    bottom: hslToHex(h, clamp01(s * 1.04), clamp01(l * 0.91)),
+    edge: hslToHex(h, clamp01(s * 1.06), clamp01(l * 0.76)),
+    rim: hslToHex(h, clamp01(s * 0.9), clamp01(l + (1 - l) * 0.44))
+  };
+}
+
 function softColors(base) {
   const { h, s, l } = rgbToHsl(hexToRgb(base));
   return {
@@ -1693,15 +1858,21 @@ function paletteFor(texture, base, bg) {
       plush
     };
   }
-  return {
-    params,
-    cLight: lighten(base, params.light),
-    cMid: lighten(base, params.mid),
-    cDeep: darken(base, params.deep),
-    cDeeper: darken(base, params.deeper),
-    cRim: lighten(base, params.rim),
-    accent: bg.dark ? lighten(base, 0.8) : darken(base, 0.3)
-  };
+  const accent = bg.dark ? lighten(base, 0.8) : darken(base, 0.3);
+  if (texture === 'gloss') {
+    const g = glossColors(base);
+    return { params, cLight: g.light, cMid: g.rich, cDeep: g.deep, cDeeper: g.deeper, cRim: g.rim, accent, gloss: g };
+  }
+  if (texture === 'glass') {
+    const g = glassColors(base);
+    return { params, cLight: g.light, cMid: g.base, cDeep: g.deep, cDeeper: g.deeper, cRim: g.rim, accent, glass: g };
+  }
+  if (texture === 'clay') {
+    const c = clayColors(base);
+    return { params, cLight: c.light, cMid: c.mid, cDeep: c.deep, cDeeper: c.deeper, cRim: c.rim, accent, clay: c };
+  }
+  const f = flatColors(base);
+  return { params, cLight: f.top, cMid: f.base, cDeep: f.bottom, cDeeper: f.edge, cRim: f.rim, accent, flat: f };
 }
 
 function faceStylesFor(texture, base, settings, faceStyle) {
@@ -1709,10 +1880,26 @@ function faceStylesFor(texture, base, settings, faceStyle) {
   const customEye = normalizeHex(settings.eyeColor);
   const customMouth = normalizeHex(settings.mouthColor);
   const felt = texture === 'plush';
+  const clay = texture === 'clay';
+  const glass = texture === 'glass';
+  const gloss = texture === 'gloss';
+  const flat = texture === 'flat';
   const styleFor = (hex, custom) => {
-    // Glossy and clay bodies keep the soft white gradient when the colour is automatic.
-    if (!custom && (texture === 'gloss' || texture === 'clay')) {
-      return { fill: 'url(#eyeFill)', stroke: '#FFFFFF', socket: null, face: faceStyle, blush: faceStyle === 'cheeky' };
+    const auto = !custom;
+    if (auto && (gloss || clay)) {
+      const clayDark = clay && luminance(autoHex) < 0.5;
+      return {
+        fill: clay ? autoHex : 'url(#eyeFill)',
+        stroke: clay ? autoHex : '#FFFFFF',
+        socket: null,
+        face: faceStyle,
+        blush: faceStyle === 'cheeky',
+        clay, glass, gloss, flat,
+        dark: clayDark,
+        shadow: clay ? darken(base, 0.66) : null,
+        embedTint: clay ? mixHex(darken(base, 0.7), '#3B261C', 0.35) : null,
+        strokeLight: clay ? lighten(autoHex, clayDark ? 0.22 : 0.45) : null
+      };
     }
     const dark = luminance(hex) < 0.5;
     return {
@@ -1720,11 +1907,14 @@ function faceStylesFor(texture, base, settings, faceStyle) {
       stroke: hex,
       socket: null,
       felt,
+      clay, glass, gloss, flat,
       dark,
-      shadow: felt ? darken(base, 0.64) : null,
+      soft: texture === 'soft',
+      shadow: felt ? darken(base, 0.64) : clay ? darken(base, 0.66) : null,
       shadeId: felt ? (dark ? 'plushPadShadeDark' : 'plushPadShade') : null,
       lightTint: felt ? lighten(hex, dark ? 0.08 : 0.16) : null,
-      soft: texture === 'soft',
+      embedTint: clay ? mixHex(darken(base, 0.7), '#3B261C', 0.35) : null,
+      strokeLight: clay ? lighten(hex, dark ? 0.2 : 0.45) : null,
       face: faceStyle,
       blush: faceStyle === 'cheeky'
     };
@@ -1793,6 +1983,7 @@ function dotsCenterDot(f, opts = {}) {
   const cy = DOTS_Y + (opts.dy ?? 0) + shift.y;
   const rx = opts.rx ?? DOT_R;
   const ry = opts.ry ?? DOT_R;
+  if (f.clay) return clayPad('dots', cx, cy, rx, ry, f, { shadowDy: 4.5 });
   if (f.felt) return feltPad('dots', cx, cy, rx, ry, f, { shadowDy: 4.5, fuzz: 1.2 });
   return eyeMarkup(cx, cy, rx, ry, 'fill="' + f.fill + '"', 'dots');
 }
@@ -1806,6 +1997,11 @@ function faceCore(state, reaction, p, t, f, fm) {
     const shift = gazeShift(f, 0.8);
     const xs = dots ? [-DOT_X, DOT_X] : [EYE_L, EYE_R];
     const y = dots ? DOTS_Y : EYE_Y + 2;
+    if (f.clay) {
+      return clayPathPad(HEART, f, xs[0] + shift.x, y + shift.y, s) +
+        clayPathPad(HEART, f, xs[1] + shift.x, y + shift.y, s) +
+        smile(0, 28, 30, fm);
+    }
     if (f.felt) {
       return feltPathPad(HEART, f, xs[0] + shift.x, y + shift.y, s) +
         feltPathPad(HEART, f, xs[1] + shift.x, y + shift.y, s) +
@@ -1819,6 +2015,11 @@ function faceCore(state, reaction, p, t, f, fm) {
   if (reaction === 'wow') {
     if (dots) {
       const shift = gazeShift(f, 0.6);
+      if (f.clay) {
+        return clayPad('dots', -DOT_X + shift.x, DOTS_Y - 6 + shift.y, DOT_R * 1.16, DOT_R * 1.16, f) +
+          clayPad('dots', DOT_X + shift.x, DOTS_Y - 6 + shift.y, DOT_R * 1.16, DOT_R * 1.16, f) +
+          clayPad('classic', 0, MOUTH_Y, 20, 27, fm, { shadowDy: 4.5 });
+      }
       if (f.felt) {
         return feltPad('dots', -DOT_X + shift.x, DOTS_Y - 6 + shift.y, DOT_R * 1.18, DOT_R * 1.18, f) +
           feltPad('dots', DOT_X + shift.x, DOTS_Y - 6 + shift.y, DOT_R * 1.18, DOT_R * 1.18, f) +
@@ -1828,9 +2029,11 @@ function faceCore(state, reaction, p, t, f, fm) {
         eyeMarkup(DOT_X + shift.x, DOTS_Y - 6 + shift.y, DOT_R * 1.16, DOT_R * 1.16, 'fill="' + f.fill + '"', 'dots') +
         '<ellipse cx="0" cy="' + MOUTH_Y + '" rx="20" ry="27" fill="' + fm.fill + '"/>';
     }
-    return eyesOpen(0, -6, 40, 47, f) + (fm.felt
-      ? feltPad('classic', 0, MOUTH_Y, 20, 27, fm, { shadowDy: 4.5, fuzz: 1.2 })
-      : '<ellipse cx="0" cy="' + MOUTH_Y + '" rx="20" ry="27" fill="' + fm.fill + '"/>');
+    return eyesOpen(0, -6, 40, 47, f) + (fm.clay
+      ? clayPad('classic', 0, MOUTH_Y, 20, 27, fm, { shadowDy: 4.5 })
+      : fm.felt
+        ? feltPad('classic', 0, MOUTH_Y, 20, 27, fm, { shadowDy: 4.5, fuzz: 1.2 })
+        : '<ellipse cx="0" cy="' + MOUTH_Y + '" rx="20" ry="27" fill="' + fm.fill + '"/>');
   }
   if (reaction === 'party') return eyesHappy(4, f) + openMouth(0, 40, 56, fm);
   if (reaction === 'dizzy') {
@@ -1841,6 +2044,19 @@ function faceCore(state, reaction, p, t, f, fm) {
     const ey = dots ? DOTS_Y - 4 : EYE_Y;
     const wavy = 'M -24 ' + MOUTH_Y + ' Q -12 ' + (MOUTH_Y - 12) + ' 0 ' + MOUTH_Y +
       ' Q 12 ' + (MOUTH_Y + 12) + ' 24 ' + MOUTH_Y;
+    if (f.clay) {
+      const ink = luminance(f.fill) > 0.55 ? INK : CREAM_INK;
+      const spiralF = { ...f, stroke: ink, fill: ink, embedTint: f.embedTint, strokeLight: lighten(ink, 0.45) };
+      const padRx = dots ? DOT_R * 1.04 : 32;
+      const padRy = dots ? DOT_R * 1.04 : 41;
+      const spiralScale = dots ? 0.7 : 0.78;
+      const spiral = threadPath(SPIRAL, spiralF, 12);
+      return clayPad('dots', exL, ey, padRx, padRy, f) +
+        clayPad('dots', exR, ey, padRx, padRy, f) +
+        '<g transform="translate(' + exL + ' ' + ey + ') rotate(' + fmt(spinA) + ') scale(' + spiralScale + ')">' + spiral + '</g>' +
+        '<g transform="translate(' + exR + ' ' + ey + ') rotate(' + fmt(spinB) + ') scale(' + spiralScale + ')">' + spiral + '</g>' +
+        threadPath(wavy, fm);
+    }
     if (f.felt) {
       const ink = luminance(f.fill) > 0.55 ? INK : CREAM_INK;
       const spiralF = { ...f, stroke: ink, fill: ink, felt: true };
@@ -1880,9 +2096,11 @@ function faceCore(state, reaction, p, t, f, fm) {
       const pulse = 12 + 14 * Math.pow(Math.abs(Math.sin(t * TAU * 2.6)), 0.8);
       return eyesOpen(0, 0, 32, 48, f) + dotsCenterDot(f, { rx: 29, ry: pulse, dy: 2 });
     }
-    return eyesOpen(0, 0, 32, 48, f) + (fm.felt
-      ? feltPad('classic', 0, MOUTH_Y - 4, 23, Math.max(7, open), fm, { shadowDy: 4.5, fuzz: 1.2 })
-      : '<ellipse cx="0" cy="' + (MOUTH_Y - 4) + '" rx="23" ry="' + fmt(open) + '" fill="' + fm.fill + '"/>');
+    return eyesOpen(0, 0, 32, 48, f) + (fm.clay
+      ? clayPad('classic', 0, MOUTH_Y - 4, 23, Math.max(7, open), fm, { shadowDy: 4.5 })
+      : fm.felt
+        ? feltPad('classic', 0, MOUTH_Y - 4, 23, Math.max(7, open), fm, { shadowDy: 4.5, fuzz: 1.2 })
+        : '<ellipse cx="0" cy="' + (MOUTH_Y - 4) + '" rx="23" ry="' + fmt(open) + '" fill="' + fm.fill + '"/>');
   }
   if (state === 'searching') {
     const dx = Math.sin(t * 2.3) * 20;
@@ -1893,9 +2111,11 @@ function faceCore(state, reaction, p, t, f, fm) {
   }
   if (state === 'sleeping') {
     if (dots || bean) return eyesClosed(6, f);
-    return eyesClosed(6, f) + (fm.felt
-      ? feltPad('classic', 0, MOUTH_Y, 10, 8, fm, { shadowDy: 3, fuzz: 1 })
-      : '<ellipse cx="0" cy="' + MOUTH_Y + '" rx="10" ry="8" fill="' + fm.fill + '"/>');
+    return eyesClosed(6, f) + (fm.clay
+      ? clayPad('classic', 0, MOUTH_Y, 10, 8, fm, { shadowDy: 3 })
+      : fm.felt
+        ? feltPad('classic', 0, MOUTH_Y, 10, 8, fm, { shadowDy: 3, fuzz: 1 })
+        : '<ellipse cx="0" cy="' + MOUTH_Y + '" rx="10" ry="8" fill="' + fm.fill + '"/>');
   }
   return '';
 }
@@ -1904,6 +2124,521 @@ function faceMarkup(state, reaction, p, t, f, fm, dy = 0) {
   const inner = cheekBlush(f) + faceCore(state, reaction, p, t, f, fm);
   const shifted = dy ? '<g transform="translate(0 ' + fmt(dy) + ')">' + inner + '</g>' : inner;
   return f.soft ? '<g filter="url(#softFace)">' + shifted + '</g>' : shifted;
+}
+
+// ---------------------------------------------------------------------------
+// Material-specific lighting helpers for gloss, glass, clay and matte.
+
+const CURVED_STREAK = 'M -116 22 C -86 -14 -28 -32 42 -26 C 84 -22 114 -8 126 10 C 108 12 82 4 46 4 C -18 0 -68 10 -98 36 C -110 46 -124 34 -116 22 Z';
+
+function lightFrame(shape) {
+  const b = shapeBounds(shape);
+  return {
+    b,
+    x: b.cx - b.w * 0.17,
+    y: b.cy - b.h * 0.27,
+    sx: b.w / 560,
+    sy: b.h / 560
+  };
+}
+
+function curvedStreak(opts) {
+  const { x, y, rot = -32, sx = 1, sy = 1, fill = '#FFFFFF', opacity = 1, filter = '', extra = '' } = opts;
+  return '<path d="' + CURVED_STREAK + '" transform="translate(' + fmt(x) + ' ' + fmt(y) + ') rotate(' + fmt(rot) +
+    ') scale(' + fmt(sx) + ' ' + fmt(sy) + ')" fill="' + fill + '" opacity="' + fmt(opacity) + '"' +
+    (filter ? ' filter="url(#' + filter + ')"' : '') + extra + '/>';
+}
+
+const CLAY_MARKS_CACHE = new Map();
+function clayMarks(shape) {
+  if (CLAY_MARKS_CACHE.has(shape)) return CLAY_MARKS_CACHE.get(shape);
+  const rnd = mulberry32(nameHash('clay-marks:' + shape));
+  const edge = resampleOutline(outlinePoints(shape), 96);
+  const b = shapeBounds(shape);
+  const picks = [];
+  let guard = 0;
+  while (picks.length < 7 && guard < 700) {
+    guard++;
+    const x = b.minX + 28 + rnd() * Math.max(1, b.w - 56);
+    const y = b.minY + 28 + rnd() * Math.max(1, b.h - 56);
+    if (!insidePolygon(edge, x, y)) continue;
+    if (distanceToOutline(edge, x, y) < 18) continue;
+    if (Math.abs(x) < 104 && y > -62 && y < 102) continue;
+    if (picks.some(([px, py]) => Math.hypot(x - px, y - py) < 34)) continue;
+    picks.push([x, y]);
+  }
+  guard = 0;
+  while (picks.length < 5 && guard < 900) {
+    guard++;
+    const x = b.minX + 16 + rnd() * Math.max(1, b.w - 32);
+    const y = b.minY + 16 + rnd() * Math.max(1, b.h - 32);
+    if (!insidePolygon(edge, x, y)) continue;
+    if (distanceToOutline(edge, x, y) < 8) continue;
+    if (picks.some(([px, py]) => Math.hypot(x - px, y - py) < 24)) continue;
+    picks.push([x, y]);
+  }
+  const kinds = ['dent', 'sweep', 'dab', 'sweep', 'dent', 'sweep', 'dab'];
+  const parts = [];
+  for (let i = 0; i < 2; i++) {
+    const p = edge[Math.floor(rnd() * edge.length)];
+    const inX = b.cx - p[0], inY = b.cy - p[1];
+    const inLen = Math.hypot(inX, inY) || 1;
+    const inset = 18 + rnd() * 12;
+    const ex = p[0] + (inX / inLen) * inset;
+    const ey = p[1] + (inY / inLen) * inset;
+    const deg = fmt(Math.atan2(inY, inX) * 180 / Math.PI + 90);
+    const rx = 26 + rnd() * 18;
+    const ry = 12 + rnd() * 8;
+    const lightEdge = rnd() < 0.55;
+    parts.push('<ellipse cx="' + fmt(ex) + '" cy="' + fmt(ey) + '" rx="' + fmt(rx) + '" ry="' + fmt(ry) +
+      '" transform="rotate(' + deg + ' ' + fmt(ex) + ' ' + fmt(ey) + ')" fill="' + (lightEdge ? '#FFF7EA' : '#2D1B12') +
+      '" opacity="' + fmt(0.05 + rnd() * 0.03) + '" filter="url(#clayBlurLg)"/>');
+  }
+  picks.slice(0, 7).forEach(([x, y], i) => {
+    const angle = rnd() * Math.PI;
+    const kind = kinds[i];
+    if (kind === 'dent' || kind === 'dab') {
+      const rx = 38 + rnd() * 30;
+      const ry = 21 + rnd() * 16;
+      const deg = fmt(angle * 180 / Math.PI);
+      const fill = kind === 'dent' ? '#2D1B12' : '#FFF7EA';
+      const opacity = kind === 'dent' ? 0.095 + rnd() * 0.04 : 0.085 + rnd() * 0.03;
+      parts.push('<ellipse cx="' + fmt(x) + '" cy="' + fmt(y) + '" rx="' + fmt(rx) + '" ry="' + fmt(ry) +
+        '" transform="rotate(' + deg + ' ' + fmt(x) + ' ' + fmt(y) + ')" fill="' + fill +
+        '" opacity="' + fmt(opacity) + '" filter="url(#clayBlurLg)"/>');
+      return;
+    }
+    const dx = Math.cos(angle), dy = Math.sin(angle);
+    const len = 58 + rnd() * 74;
+    const x0 = x - dx * len * 0.5;
+    const y0 = y - dy * len * 0.5;
+    const x1 = x + dx * len * 0.5;
+    const y1 = y + dy * len * 0.5;
+    const bend = (rnd() - 0.5) * len * 0.46;
+    const mx = x - dy * bend;
+    const my = y + dx * bend;
+    const light = rnd() < 0.54;
+    const stroke = light ? '#FFF8EC' : '#321D13';
+    const companion = light ? '#321D13' : '#FFF8EC';
+    const opacity = light ? 0.09 + rnd() * 0.045 : 0.08 + rnd() * 0.04;
+    const width = 11 + rnd() * 8;
+    const dPath = 'M ' + fmt(x0) + ' ' + fmt(y0) + ' Q ' + fmt(mx) + ' ' + fmt(my) + ' ' + fmt(x1) + ' ' + fmt(y1);
+    parts.push('<path d="' + dPath + '" transform="translate(' + fmt(-dy * 3) + ' ' + fmt(dx * 3) +
+      ')" fill="none" stroke="' + companion + '" stroke-width="' + fmt(width * 0.9) + '" stroke-linecap="round" opacity="' +
+      fmt(opacity * 0.45) + '" filter="url(#clayBlurSm)"/>');
+    parts.push('<path d="' + dPath + '" fill="none" stroke="' + stroke + '" stroke-width="' + fmt(width) + '" stroke-linecap="round" opacity="' +
+      fmt(opacity) + '" filter="url(#clayBlurSm)"/>');
+  });
+  const markup = '<g id="clayMarks">' + parts.join('') + '</g>';
+  CLAY_MARKS_CACHE.set(shape, markup);
+  return markup;
+}
+
+const GLASS_BUBBLE_CACHE = new Map();
+function glassBubbles(shape) {
+  if (GLASS_BUBBLE_CACHE.has(shape)) return GLASS_BUBBLE_CACHE.get(shape);
+  const rnd = mulberry32(nameHash('glass-bubbles:' + shape));
+  const edge = resampleOutline(outlinePoints(shape), 96);
+  const b = shapeBounds(shape);
+  const bubbles = [];
+  let guard = 0;
+  while (bubbles.length < 6 && guard < 700) {
+    guard++;
+    const x = b.minX + 16 + rnd() * Math.max(1, b.w - 32);
+    const y = b.minY + 16 + rnd() * Math.max(1, b.h - 32);
+    if (!insidePolygon(edge, x, y)) continue;
+    if (distanceToOutline(edge, x, y) < 15) continue;
+    if (Math.abs(x) < 132 && y > -94 && y < 114) continue;
+    const r = 1.5 + Math.pow(rnd(), 1.7) * 4.4;
+    if (bubbles.some(([bx, by, br]) => Math.hypot(x - bx, y - by) < br + r + 9)) continue;
+    bubbles.push([x, y, r]);
+  }
+  const parts = bubbles.map(([x, y, r]) =>
+    '<g>' +
+      '<circle cx="' + fmt(x) + '" cy="' + fmt(y) + '" r="' + fmt(r) + '" fill="#FFFFFF" fill-opacity="0.12" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="1.1"/>' +
+      '<circle cx="' + fmt(x - r * 0.34) + '" cy="' + fmt(y - r * 0.34) + '" r="' + fmt(Math.max(0.5, r * 0.26)) + '" fill="#FFFFFF" fill-opacity="0.82"/>' +
+    '</g>');
+  const markup = '<g id="glassBubbles">' + parts.join('') + '</g>';
+  GLASS_BUBBLE_CACHE.set(shape, markup);
+  return markup;
+}
+
+function buildFlatGrainPattern(id, size, specks, seed) {
+  const rnd = mulberry32(seed);
+  const body = [];
+  for (let i = 0; i < specks; i++) {
+    const x = rnd() * size;
+    const y = rnd() * size;
+    const white = rnd() < 0.5;
+    const r = 0.25 + Math.pow(rnd(), 1.9) * 0.85;
+    const opacity = white ? 0.028 + rnd() * 0.045 : 0.022 + rnd() * 0.04;
+    body.push('<circle cx="' + fmt(x) + '" cy="' + fmt(y) + '" r="' + fmt(r) + '" fill="' +
+      (white ? '#FFFFFF' : '#000000') + '" opacity="' + fmt(opacity) + '"/>');
+  }
+  return '<pattern id="' + id + '" width="' + size + '" height="' + size + '" patternUnits="userSpaceOnUse">' +
+    body.join('') + '</pattern>';
+}
+
+const FLAT_GRAIN = buildFlatGrainPattern('flatGrain', 104, 170, 0xFA71);
+const CLAY_PAD_GRAIN = buildFlatGrainPattern('clayPadGrain', 52, 48, 0xC1A7);
+
+function glossTexture(ctx) {
+  const { shape, shapeD, g } = ctx;
+  const f = lightFrame(shape);
+  const defs =
+    '<radialGradient id="glossBodyFill" cx="0.35" cy="0.25" r="0.98">' +
+      '<stop offset="0" stop-color="' + g.top + '"/>' +
+      '<stop offset="0.17" stop-color="' + g.light + '"/>' +
+      '<stop offset="0.43" stop-color="' + g.base + '"/>' +
+      '<stop offset="0.68" stop-color="' + g.rich + '"/>' +
+      '<stop offset="0.87" stop-color="' + g.deep + '"/>' +
+      '<stop offset="1" stop-color="' + g.deeper + '"/>' +
+    '</radialGradient>' +
+    '<radialGradient id="glossSubsurface" cx="0.68" cy="0.82" r="0.6">' +
+      '<stop offset="0" stop-color="' + g.light + '" stop-opacity="0.6"/>' +
+      '<stop offset="0.42" stop-color="' + g.rim + '" stop-opacity="0.27"/>' +
+      '<stop offset="1" stop-color="' + g.rim + '" stop-opacity="0"/>' +
+    '</radialGradient>' +
+    '<radialGradient id="glossTopSheen" cx="0.3" cy="0.2" r="0.72">' +
+      '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.28"/>' +
+      '<stop offset="0.36" stop-color="' + g.top + '" stop-opacity="0.14"/>' +
+      '<stop offset="0.72" stop-color="' + g.light + '" stop-opacity="0.04"/>' +
+      '<stop offset="1" stop-color="' + g.light + '" stop-opacity="0"/>' +
+    '</radialGradient>' +
+    '<linearGradient id="glossRim" x1="0.12" y1="0.04" x2="0.84" y2="0.96">' +
+      '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.82"/>' +
+      '<stop offset="0.22" stop-color="' + g.light + '" stop-opacity="0.56"/>' +
+      '<stop offset="0.48" stop-color="' + g.base + '" stop-opacity="0.14"/>' +
+      '<stop offset="0.76" stop-color="' + g.deep + '" stop-opacity="0.3"/>' +
+      '<stop offset="1" stop-color="' + g.rim + '" stop-opacity="0.62"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="glossRimGlow" x1="0.18" y1="0.06" x2="0.84" y2="0.94">' +
+      '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.34"/>' +
+      '<stop offset="0.4" stop-color="' + g.light + '" stop-opacity="0.08"/>' +
+      '<stop offset="0.7" stop-color="' + g.deep + '" stop-opacity="0"/>' +
+      '<stop offset="1" stop-color="' + g.rim + '" stop-opacity="0.52"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="glossInnerShade" x1="0.24" y1="0.08" x2="0.84" y2="0.96">' +
+      '<stop offset="0" stop-color="' + g.deep + '" stop-opacity="0"/>' +
+      '<stop offset="0.48" stop-color="' + g.deep + '" stop-opacity="0.1"/>' +
+      '<stop offset="0.82" stop-color="' + g.deeper + '" stop-opacity="0.34"/>' +
+      '<stop offset="1" stop-color="' + g.shade + '" stop-opacity="0.5"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="glossBottom" x1="0.1" y1="0.3" x2="0.8" y2="1">' +
+      '<stop offset="0" stop-color="' + g.deeper + '" stop-opacity="0"/>' +
+      '<stop offset="0.62" stop-color="' + g.deeper + '" stop-opacity="0.12"/>' +
+      '<stop offset="1" stop-color="' + g.shade + '" stop-opacity="0.4"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="glossBounce" x1="0.2" y1="0.1" x2="0.82" y2="0.96">' +
+      '<stop offset="0" stop-color="' + g.rim + '" stop-opacity="0"/>' +
+      '<stop offset="0.55" stop-color="' + g.rim + '" stop-opacity="0.04"/>' +
+      '<stop offset="0.84" stop-color="' + g.rim + '" stop-opacity="0.34"/>' +
+      '<stop offset="1" stop-color="' + g.rim + '" stop-opacity="0.66"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="glossStreak" x1="0" y1="0" x2="1" y2="0.25">' +
+      '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.96"/>' +
+      '<stop offset="0.42" stop-color="#FFFFFF" stop-opacity="0.86"/>' +
+      '<stop offset="0.78" stop-color="#FFFFFF" stop-opacity="0.34"/>' +
+      '<stop offset="1" stop-color="#FFFFFF" stop-opacity="0.04"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="glossDeepRim" x1="0.18" y1="0.06" x2="0.84" y2="0.94">' +
+      '<stop offset="0" stop-color="' + g.light + '" stop-opacity="0.5"/>' +
+      '<stop offset="0.34" stop-color="' + g.base + '" stop-opacity="0.1"/>' +
+      '<stop offset="0.68" stop-color="' + g.deep + '" stop-opacity="0.16"/>' +
+      '<stop offset="1" stop-color="' + g.rim + '" stop-opacity="0.55"/>' +
+    '</linearGradient>' +
+    '<filter id="glossBlurSm" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="2.2"/></filter>' +
+    '<filter id="glossBlurMd" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>' +
+    '<filter id="glossBlurLg" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation="13"/></filter>' +
+    '<filter id="glossBlurHi" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur stdDeviation="6.5"/></filter>';
+  const inside =
+    '<path d="' + shapeD + '" fill="url(#glossBodyFill)"/>' +
+    '<path d="' + shapeD + '" fill="url(#glossSubsurface)"/>' +
+    '<path d="' + shapeD + '" fill="url(#glossTopSheen)"/>' +
+    '<path d="' + shapeD + '" fill="url(#glossBottom)"/>' +
+    '<path d="' + shapeD + '" fill="none" stroke="url(#glossInnerShade)" stroke-width="74" filter="url(#glossBlurLg)"/>' +
+    '<path d="' + shapeD + '" fill="none" stroke="url(#glossRimGlow)" stroke-width="38" filter="url(#glossBlurLg)" opacity="0.9"/>' +
+    '<path d="' + shapeD + '" fill="none" stroke="url(#glossBounce)" stroke-width="26" filter="url(#glossBlurMd)" opacity="0.98"/>' +
+    '<path d="' + shapeD + '" fill="none" stroke="url(#glossDeepRim)" stroke-width="12" filter="url(#glossBlurSm)" opacity="0.85"/>' +
+    '<path d="' + shapeD + '" fill="none" stroke="url(#glossRim)" stroke-width="18"/>' +
+    '<g id="glossHighlights">' +
+      curvedStreak({ x: f.x, y: f.y, rot: -32, sx: f.sx * 1.04, sy: f.sy * 1.06, fill: '#FFFFFF', opacity: 0.3, filter: 'glossBlurHi' }) +
+      curvedStreak({ x: f.x, y: f.y, rot: -32, sx: f.sx, sy: f.sy, fill: 'url(#glossStreak)', opacity: 0.97 }) +
+      curvedStreak({ x: f.x - 36 * f.sx, y: f.y + 52 * f.sy, rot: -30, sx: f.sx * 0.36, sy: f.sy * 0.38, fill: 'url(#glossStreak)', opacity: 0.72 }) +
+      '<ellipse cx="' + fmt(f.x - 8 * f.sx) + '" cy="' + fmt(f.y - 76 * f.sy) + '" rx="' + fmt(7.5 * f.sx) + '" ry="' + fmt(7.5 * f.sy) + '" fill="#FFFFFF" opacity="0.86"/>' +
+    '</g>';
+  const front = '<path d="' + shapeD + '" fill="none" stroke="url(#glossRim)" stroke-width="4" opacity="0.62"/>';
+  return { defs, back: '', inside, front };
+}
+
+function glassTexture(ctx) {
+  const { shape, shapeD, g, bgFill } = ctx;
+  const f = lightFrame(shape);
+  const b = f.b;
+  const defs =
+    '<filter id="glassRefract" filterUnits="userSpaceOnUse" x="-360" y="-350" width="720" height="720" color-interpolation-filters="sRGB">' +
+      '<feTurbulence type="fractalNoise" baseFrequency="0.008 0.013" numOctaves="2" seed="19" result="noise"/>' +
+      '<feDisplacementMap in="SourceGraphic" in2="noise" scale="22" xChannelSelector="R" yChannelSelector="G"/>' +
+    '</filter>' +
+    '<radialGradient id="glassTint" cx="0.36" cy="0.28" r="0.92">' +
+      '<stop offset="0" stop-color="' + g.bright + '" stop-opacity="0.58"/>' +
+      '<stop offset="0.24" stop-color="' + g.light + '" stop-opacity="0.52"/>' +
+      '<stop offset="0.52" stop-color="' + g.base + '" stop-opacity="0.51"/>' +
+      '<stop offset="0.78" stop-color="' + g.deep + '" stop-opacity="0.63"/>' +
+      '<stop offset="1" stop-color="' + g.deeper + '" stop-opacity="0.82"/>' +
+    '</radialGradient>' +
+    '<radialGradient id="glassLustre" cx="0.38" cy="0.3" r="0.72">' +
+      '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.14"/>' +
+      '<stop offset="0.36" stop-color="' + g.light + '" stop-opacity="0.17"/>' +
+      '<stop offset="0.74" stop-color="' + g.base + '" stop-opacity="0.04"/>' +
+      '<stop offset="1" stop-color="' + g.base + '" stop-opacity="0"/>' +
+    '</radialGradient>' +
+    '<radialGradient id="glassEdgeTint" cx="0.5" cy="0.5" r="0.52">' +
+      '<stop offset="0" stop-color="' + g.deep + '" stop-opacity="0"/>' +
+      '<stop offset="0.58" stop-color="' + g.deep + '" stop-opacity="0"/>' +
+      '<stop offset="0.8" stop-color="' + g.deep + '" stop-opacity="0.16"/>' +
+      '<stop offset="1" stop-color="' + g.deeper + '" stop-opacity="0.52"/>' +
+    '</radialGradient>' +
+    '<radialGradient id="glassTopLens" cx="0.32" cy="0.2" r="0.62">' +
+      '<stop offset="0" stop-color="' + g.rim + '" stop-opacity="0.3"/>' +
+      '<stop offset="0.44" stop-color="' + g.light + '" stop-opacity="0.1"/>' +
+      '<stop offset="1" stop-color="' + g.light + '" stop-opacity="0"/>' +
+    '</radialGradient>' +
+    '<linearGradient id="glassRim" x1="0.1" y1="0.04" x2="0.86" y2="0.96">' +
+      '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.92"/>' +
+      '<stop offset="0.2" stop-color="' + g.rim + '" stop-opacity="0.68"/>' +
+      '<stop offset="0.46" stop-color="' + g.base + '" stop-opacity="0.08"/>' +
+      '<stop offset="0.72" stop-color="' + g.deep + '" stop-opacity="0.34"/>' +
+      '<stop offset="1" stop-color="' + g.rim + '" stop-opacity="0.86"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="glassRimInner" x1="0.12" y1="0.05" x2="0.85" y2="0.95">' +
+      '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.58"/>' +
+      '<stop offset="0.28" stop-color="' + g.light + '" stop-opacity="0.24"/>' +
+      '<stop offset="0.5" stop-color="' + g.base + '" stop-opacity="0"/>' +
+      '<stop offset="0.84" stop-color="' + g.deep + '" stop-opacity="0.32"/>' +
+      '<stop offset="1" stop-color="' + g.rim + '" stop-opacity="0.7"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="glassInnerShade" x1="0.25" y1="0.1" x2="0.82" y2="0.95">' +
+      '<stop offset="0" stop-color="' + g.deep + '" stop-opacity="0"/>' +
+      '<stop offset="0.46" stop-color="' + g.deep + '" stop-opacity="0.06"/>' +
+      '<stop offset="0.82" stop-color="' + g.deeper + '" stop-opacity="0.28"/>' +
+      '<stop offset="1" stop-color="' + g.deeper + '" stop-opacity="0.42"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="glassInnerBounce" x1="0.15" y1="0.1" x2="0.82" y2="0.96">' +
+      '<stop offset="0" stop-color="' + g.rim + '" stop-opacity="0"/>' +
+      '<stop offset="0.58" stop-color="' + g.rim + '" stop-opacity="0.05"/>' +
+      '<stop offset="0.84" stop-color="' + g.rim + '" stop-opacity="0.46"/>' +
+      '<stop offset="1" stop-color="' + g.bright + '" stop-opacity="0.78"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="glassStreak" x1="0" y1="0" x2="1" y2="0.3">' +
+      '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.95"/>' +
+      '<stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0.86"/>' +
+      '<stop offset="0.82" stop-color="#FFFFFF" stop-opacity="0.3"/>' +
+      '<stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="glassBand" x1="0" y1="0" x2="1" y2="0">' +
+      '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/>' +
+      '<stop offset="0.32" stop-color="#FFFFFF" stop-opacity="0.26"/>' +
+      '<stop offset="0.56" stop-color="#FFFFFF" stop-opacity="0.17"/>' +
+      '<stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>' +
+    '</linearGradient>' +
+    '<radialGradient id="glassCaustic">' +
+      '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.72"/>' +
+      '<stop offset="0.26" stop-color="' + g.bright + '" stop-opacity="0.66"/>' +
+      '<stop offset="0.58" stop-color="' + g.light + '" stop-opacity="0.24"/>' +
+      '<stop offset="1" stop-color="' + g.light + '" stop-opacity="0"/>' +
+    '</radialGradient>' +
+    '<linearGradient id="glassCausticRim" x1="0.1" y1="0.15" x2="0.8" y2="0.95">' +
+      '<stop offset="0" stop-color="' + g.rim + '" stop-opacity="0"/>' +
+      '<stop offset="0.42" stop-color="' + g.rim + '" stop-opacity="0.12"/>' +
+      '<stop offset="0.82" stop-color="' + g.bright + '" stop-opacity="0.66"/>' +
+      '<stop offset="1" stop-color="#FFFFFF" stop-opacity="0.78"/>' +
+    '</linearGradient>' +
+    '<filter id="glassBlurSm" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="1.8"/></filter>' +
+    '<filter id="glassBlurMd" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>' +
+    '<filter id="glassBlurLg" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation="12"/></filter>';
+  const backdrop = bgFill
+    ? '<rect x="-360" y="-350" width="720" height="720" fill="' + bgFill + '" filter="url(#glassRefract)"/>'
+    : '';
+  const cx = b.cx, cy = b.cy;
+  const inside =
+    backdrop +
+    '<path d="' + shapeD + '" fill="url(#glassTint)"/>' +
+    '<path d="' + shapeD + '" fill="url(#glassLustre)"/>' +
+    '<path d="' + shapeD + '" fill="url(#glassEdgeTint)"/>' +
+    '<path d="' + shapeD + '" fill="url(#glassTopLens)"/>' +
+    '<path d="' + shapeD + '" fill="none" stroke="url(#glassInnerShade)" stroke-width="74" filter="url(#glassBlurLg)"/>' +
+    '<path d="' + shapeD + '" fill="none" stroke="url(#glassInnerBounce)" stroke-width="28" filter="url(#glassBlurMd)" opacity="0.95"/>' +
+    '<g transform="translate(' + fmt(cx) + ' ' + fmt(cy) + ') rotate(33)">' +
+      '<rect x="-70" y="-390" width="140" height="780" fill="url(#glassBand)" opacity="0.62"/>' +
+      '<rect x="88" y="-390" width="34" height="780" fill="url(#glassBand)" opacity="0.48"/>' +
+    '</g>' +
+    '<g transform="translate(' + fmt(cx) + ' ' + fmt(cy) + ') scale(' + fmt(b.w / 560) + ' ' + fmt(b.h / 560) + ')">' +
+      '<path d="M -168 86 C -118 32 -52 26 2 52 C 58 80 116 68 166 26" fill="none" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="20" stroke-linecap="round" filter="url(#glassBlurMd)"/>' +
+      '<path d="M -148 108 C -96 66 -40 68 6 88 C 56 110 108 94 150 58" fill="none" stroke="' + g.light + '" stroke-opacity="0.16" stroke-width="10" stroke-linecap="round" filter="url(#glassBlurSm)"/>' +
+    '</g>' +
+    '<ellipse cx="' + fmt(cx + b.w * 0.22) + '" cy="' + fmt(cy + b.h * 0.32) + '" rx="' + fmt(b.w * 0.39) + '" ry="' + fmt(b.h * 0.17) +
+      '" transform="rotate(-16 ' + fmt(cx + b.w * 0.22) + ' ' + fmt(cy + b.h * 0.32) + ')" fill="url(#glassCaustic)" opacity="0.96"/>' +
+    '<ellipse cx="' + fmt(cx + b.w * 0.27) + '" cy="' + fmt(cy + b.h * 0.35) + '" rx="' + fmt(b.w * 0.13) + '" ry="' + fmt(b.h * 0.05) +
+      '" transform="rotate(-16 ' + fmt(cx + b.w * 0.27) + ' ' + fmt(cy + b.h * 0.35) + ')" fill="#FFFFFF" opacity="0.46" filter="url(#glassBlurSm)"/>' +
+    '<path d="' + shapeD + '" fill="none" stroke="url(#glassCausticRim)" stroke-width="18" filter="url(#glassBlurSm)"/>' +
+    '<path d="' + shapeD + '" fill="none" stroke="url(#glassRimInner)" stroke-width="18" filter="url(#glassBlurSm)"/>' +
+    '<path d="' + shapeD + '" fill="none" stroke="url(#glassRimInner)" stroke-width="7" opacity="0.62"/>' +
+    '<g id="glassHighlights">' +
+      curvedStreak({ x: f.x, y: f.y, rot: -32, sx: f.sx * 1.22, sy: f.sy * 0.68, fill: '#FFFFFF', opacity: 0.3, filter: 'glassBlurMd' }) +
+      curvedStreak({ x: f.x, y: f.y, rot: -32, sx: f.sx * 1.2, sy: f.sy * 0.64, fill: 'url(#glassStreak)', opacity: 0.97 }) +
+      curvedStreak({ x: f.x - 46 * f.sx, y: f.y + 28 * f.sy, rot: -32, sx: f.sx * 0.62, sy: f.sy * 0.34, fill: 'url(#glassStreak)', opacity: 0.68 }) +
+      '<ellipse cx="' + fmt(f.x + 66 * f.sx) + '" cy="' + fmt(f.y - 60 * f.sy) + '" rx="' + fmt(7.5 * f.sx) + '" ry="' + fmt(7.5 * f.sy) + '" fill="#FFFFFF" opacity="0.92"/>' +
+    '</g>' +
+    glassBubbles(shape) +
+    '<path d="' + shapeD + '" fill="none" stroke="url(#glassRim)" stroke-width="14"/>';
+  const front = '<path d="' + shapeD + '" fill="none" stroke="url(#glassRim)" stroke-width="4" opacity="0.92"/>';
+  return { defs, back: '', inside, front };
+}
+
+function clayTexture(ctx) {
+  const { shape, shapeD, c } = ctx;
+  const warmDark = mixHex(c.deeper, '#2E1A11', 0.42);
+  const defs =
+    '<radialGradient id="clayBody" cx="0.36" cy="0.27" r="0.96">' +
+      '<stop offset="0" stop-color="' + c.top + '"/>' +
+      '<stop offset="0.2" stop-color="' + c.light + '"/>' +
+      '<stop offset="0.46" stop-color="' + c.base + '"/>' +
+      '<stop offset="0.68" stop-color="' + c.mid + '"/>' +
+      '<stop offset="0.86" stop-color="' + c.deep + '"/>' +
+      '<stop offset="1" stop-color="' + c.deeper + '"/>' +
+    '</radialGradient>' +
+    '<radialGradient id="clayDiffuse" cx="0.33" cy="0.22" r="0.76">' +
+      '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.21"/>' +
+      '<stop offset="0.4" stop-color="' + c.top + '" stop-opacity="0.11"/>' +
+      '<stop offset="1" stop-color="' + c.light + '" stop-opacity="0"/>' +
+    '</radialGradient>' +
+    '<radialGradient id="clayBounce" cx="0.57" cy="0.96" r="0.66">' +
+      '<stop offset="0" stop-color="' + c.rim + '" stop-opacity="0.38"/>' +
+      '<stop offset="0.5" stop-color="' + c.rim + '" stop-opacity="0.14"/>' +
+      '<stop offset="1" stop-color="' + c.rim + '" stop-opacity="0"/>' +
+    '</radialGradient>' +
+    '<linearGradient id="clayInnerShade" x1="0.18" y1="0.05" x2="0.84" y2="0.96">' +
+      '<stop offset="0" stop-color="' + warmDark + '" stop-opacity="0"/>' +
+      '<stop offset="0.46" stop-color="' + warmDark + '" stop-opacity="0.15"/>' +
+      '<stop offset="0.82" stop-color="' + warmDark + '" stop-opacity="0.48"/>' +
+      '<stop offset="1" stop-color="' + warmDark + '" stop-opacity="0.64"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="clayInnerLight" x1="0.1" y1="0.02" x2="0.62" y2="0.82">' +
+      '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.56"/>' +
+      '<stop offset="0.3" stop-color="' + c.top + '" stop-opacity="0.32"/>' +
+      '<stop offset="0.68" stop-color="' + c.light + '" stop-opacity="0"/>' +
+      '<stop offset="1" stop-color="' + c.light + '" stop-opacity="0"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="clayRimLight" x1="0.1" y1="0" x2="0.68" y2="0.86">' +
+      '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.66"/>' +
+      '<stop offset="0.36" stop-color="' + c.top + '" stop-opacity="0.28"/>' +
+      '<stop offset="0.72" stop-color="' + c.light + '" stop-opacity="0"/>' +
+      '<stop offset="1" stop-color="' + c.light + '" stop-opacity="0"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="clayRimDark" x1="0.2" y1="0.1" x2="0.84" y2="0.96">' +
+      '<stop offset="0" stop-color="' + warmDark + '" stop-opacity="0"/>' +
+      '<stop offset="0.55" stop-color="' + warmDark + '" stop-opacity="0.2"/>' +
+      '<stop offset="1" stop-color="' + warmDark + '" stop-opacity="0.54"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="clayFrontEdge" x1="0.12" y1="0.04" x2="0.86" y2="0.96">' +
+      '<stop offset="0" stop-color="' + c.top + '" stop-opacity="0.65"/>' +
+      '<stop offset="0.5" stop-color="' + c.base + '" stop-opacity="0.32"/>' +
+      '<stop offset="1" stop-color="' + c.deeper + '" stop-opacity="0.62"/>' +
+    '</linearGradient>' +
+    '<filter id="clayGrain" filterUnits="userSpaceOnUse" x="-360" y="-350" width="720" height="720" color-interpolation-filters="sRGB">' +
+      '<feTurbulence type="fractalNoise" baseFrequency="1.02" numOctaves="2" seed="8" result="n1"/>' +
+      '<feColorMatrix in="n1" type="matrix" values="0 0 0 0 0.26  0 0 0 0 0.17  0 0 0 0 0.12  0.4 0 0 0 -0.185" result="dark"/>' +
+      '<feTurbulence type="fractalNoise" baseFrequency="0.92" numOctaves="2" seed="23" result="n2"/>' +
+      '<feColorMatrix in="n2" type="matrix" values="0 0 0 0 1  0 0 0 0 0.97  0 0 0 0 0.9  0.32 0 0 0 -0.165" result="light"/>' +
+      '<feMerge><feMergeNode in="dark"/><feMergeNode in="light"/></feMerge>' +
+    '</filter>' +
+    '<radialGradient id="clayBlush">' +
+      '<stop offset="0" stop-color="#FF4F86" stop-opacity="0.95"/>' +
+      '<stop offset="0.5" stop-color="#FF6F98" stop-opacity="0.76"/>' +
+      '<stop offset="0.82" stop-color="#FF8AA8" stop-opacity="0.28"/>' +
+      '<stop offset="1" stop-color="#FF93AE" stop-opacity="0"/>' +
+    '</radialGradient>' +
+    '<filter id="clayBlurSm" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2"/></filter>' +
+    '<filter id="clayBlurMd" x="-32%" y="-32%" width="164%" height="164%"><feGaussianBlur stdDeviation="5"/></filter>' +
+    '<filter id="clayBlurLg" x="-38%" y="-38%" width="176%" height="176%"><feGaussianBlur stdDeviation="11"/></filter>' +
+    '<filter id="clayBlushBlur" x="-50%" y="-80%" width="200%" height="260%"><feGaussianBlur stdDeviation="3.4"/></filter>' +
+    '<filter id="clayPadShadow" x="-55%" y="-85%" width="210%" height="270%"><feGaussianBlur stdDeviation="3.2"/></filter>' +
+    '<filter id="clayPadBlur" x="-45%" y="-70%" width="190%" height="240%"><feGaussianBlur stdDeviation="1.6"/></filter>' +
+    '<filter id="clayPadGlow" x="-50%" y="-80%" width="200%" height="260%"><feGaussianBlur stdDeviation="3.6"/></filter>' +
+    '<linearGradient id="clayPadForm" x1="0.18" y1="0.08" x2="0.82" y2="0.95">' +
+      '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.34"/>' +
+      '<stop offset="0.32" stop-color="#FFFFFF" stop-opacity="0.1"/>' +
+      '<stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0"/>' +
+      '<stop offset="0.78" stop-color="#3A2116" stop-opacity="0.14"/>' +
+      '<stop offset="1" stop-color="#2A160E" stop-opacity="0.26"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="clayPadFormDark" x1="0.18" y1="0.08" x2="0.82" y2="0.95">' +
+      '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.13"/>' +
+      '<stop offset="0.34" stop-color="#FFFFFF" stop-opacity="0.03"/>' +
+      '<stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0"/>' +
+      '<stop offset="0.82" stop-color="#000000" stop-opacity="0.18"/>' +
+      '<stop offset="1" stop-color="#000000" stop-opacity="0.32"/>' +
+    '</linearGradient>' +
+    CLAY_PAD_GRAIN;
+  const inside =
+    '<path d="' + shapeD + '" fill="url(#clayBody)"/>' +
+    '<path d="' + shapeD + '" fill="url(#clayDiffuse)"/>' +
+    '<path d="' + shapeD + '" fill="url(#clayBounce)"/>' +
+    '<path d="' + shapeD + '" fill="none" stroke="url(#clayInnerShade)" stroke-width="90" filter="url(#clayBlurLg)"/>' +
+    '<path d="' + shapeD + '" fill="none" stroke="url(#clayRimDark)" stroke-width="30" filter="url(#clayBlurMd)"/>' +
+    '<path d="' + shapeD + '" fill="none" stroke="url(#clayInnerLight)" stroke-width="46" filter="url(#clayBlurMd)"/>' +
+    '<path d="' + shapeD + '" fill="none" stroke="url(#clayRimLight)" stroke-width="12" filter="url(#clayBlurSm)"/>' +
+    '<rect x="-360" y="-350" width="720" height="720" fill="#000000" filter="url(#clayGrain)" opacity="0.72"/>' +
+    clayMarks(shape);
+  const front = '<path d="' + shapeD + '" fill="none" stroke="url(#clayFrontEdge)" stroke-width="3" opacity="0.38"/>';
+  return { defs, back: '', inside, front };
+}
+
+function flatTexture(ctx) {
+  const { shape, shapeD, flat: f } = ctx;
+  const defs =
+    '<radialGradient id="flatBody" cx="0.35" cy="0.25" r="0.96">' +
+      '<stop offset="0" stop-color="' + f.top + '"/>' +
+      '<stop offset="0.5" stop-color="' + f.base + '"/>' +
+      '<stop offset="1" stop-color="' + f.bottom + '"/>' +
+    '</radialGradient>' +
+    '<linearGradient id="flatRimLight" x1="0.08" y1="0.02" x2="0.7" y2="0.85">' +
+      '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.42"/>' +
+      '<stop offset="0.4" stop-color="#FFFFFF" stop-opacity="0.12"/>' +
+      '<stop offset="0.74" stop-color="#FFFFFF" stop-opacity="0"/>' +
+      '<stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="flatRimShade" x1="0.2" y1="0.1" x2="0.84" y2="0.96">' +
+      '<stop offset="0" stop-color="' + f.edge + '" stop-opacity="0"/>' +
+      '<stop offset="0.56" stop-color="' + f.edge + '" stop-opacity="0.2"/>' +
+      '<stop offset="1" stop-color="' + f.edge + '" stop-opacity="0.4"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="flatContour" x1="0.1" y1="0.02" x2="0.86" y2="0.96">' +
+      '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.56"/>' +
+      '<stop offset="0.35" stop-color="' + f.rim + '" stop-opacity="0.16"/>' +
+      '<stop offset="0.68" stop-color="' + f.edge + '" stop-opacity="0.36"/>' +
+      '<stop offset="1" stop-color="' + f.bottom + '" stop-opacity="0.52"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="flatEdge" x1="0.1" y1="0.02" x2="0.88" y2="0.96">' +
+      '<stop offset="0" stop-color="' + f.rim + '" stop-opacity="0.72"/>' +
+      '<stop offset="0.45" stop-color="' + f.base + '" stop-opacity="0.42"/>' +
+      '<stop offset="1" stop-color="' + f.edge + '" stop-opacity="0.62"/>' +
+    '</linearGradient>' +
+    '<filter id="flatBlur" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="2.2"/></filter>' +
+    FLAT_GRAIN;
+  const lf = lightFrame(shape);
+  const inside =
+    '<path d="' + shapeD + '" fill="url(#flatBody)"/>' +
+    '<rect x="-340" y="-330" width="680" height="680" fill="url(#flatGrain)" opacity="0.8"/>' +
+    '<path d="' + shapeD + '" fill="none" stroke="url(#flatRimShade)" stroke-width="20" filter="url(#flatBlur)" opacity="0.94"/>' +
+    '<path d="' + shapeD + '" fill="none" stroke="url(#flatRimLight)" stroke-width="12" filter="url(#flatBlur)" opacity="0.88"/>' +
+    '<g id="flatSheen">' +
+      curvedStreak({ x: lf.x, y: lf.y, rot: -32, sx: lf.sx * 0.72, sy: lf.sy * 0.74, fill: '#FFFFFF', opacity: 0.075 }) +
+    '</g>' +
+    '<path d="' + shapeD + '" fill="none" stroke="url(#flatContour)" stroke-width="3.8" opacity="0.68"/>';
+  const front = '<path d="' + shapeD + '" fill="none" stroke="url(#flatEdge)" stroke-width="2.6" opacity="0.64"/>';
+  return { defs, back: '', inside, front };
 }
 
 function frameFor(settings, options = {}) {
@@ -1954,11 +2689,16 @@ export function composeSvg(settings, options = {}) {
   const fr = frameFor(settings, options);
   const { prep, pal, face, overlay, transform, centerY, shadowRx, shadowRy, title } = fr;
   const { shape, texture, base, bg, frame, size } = prep;
-  const { params, cLight, cMid, cDeep, cDeeper, cRim, soft, plush: pl } = pal;
+  const { params, cLight, cMid, cDeep, cDeeper, cRim, soft, plush: pl, gloss: gl, glass: gs, clay: cl, flat: fl } = pal;
   const shapeD = texture === 'plush' ? PLUSH_PATHS[shape] : SHAPE_PATHS[shape];
   const bgRect = bg.fill
     ? '<rect x="' + VIEW.x + '" y="' + VIEW.y + '" width="' + VIEW.size + '" height="' + VIEW.size + '" fill="' + bg.fill + '"/>'
     : '';
+  const material = texture === 'gloss' ? glossTexture({ shape, shapeD, g: gl })
+    : texture === 'glass' ? glassTexture({ shape, shapeD, g: gs, bgFill: bg.fill })
+      : texture === 'clay' ? clayTexture({ shape, shapeD, c: cl })
+        : texture === 'flat' ? flatTexture({ shape, shapeD, flat: fl })
+          : null;
 
   // ---- palette-driven gradients -------------------------------------------
   const values = { light: cLight, mid: cMid, base: pl ? pl.base : base, deep: cDeep, deeper: cDeeper };
@@ -1975,7 +2715,9 @@ export function composeSvg(settings, options = {}) {
     : '';
 
   let textureDefs = '';
-  if (texture === 'plush') {
+  if (material) {
+    textureDefs = material.defs;
+  } else if (texture === 'plush') {
     textureDefs =
       '<linearGradient id="plushFur" gradientUnits="userSpaceOnUse" x1="-210" y1="-250" x2="200" y2="270">' +
         '<stop offset="0" stop-color="' + pl.light + '"/>' +
@@ -2061,14 +2803,6 @@ export function composeSvg(settings, options = {}) {
       '<filter id="plushPadShadow" x="-55%" y="-85%" width="210%" height="270%"><feGaussianBlur stdDeviation="5"/></filter>' +
       '<filter id="plushPadFuzz" x="-40%" y="-50%" width="180%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>' +
       PLUSH_FELT + PLUSH_GRAIN + PLUSH_PAD_GRAIN;
-  } else if (texture === 'clay') {
-    textureDefs = CLAY_GRAIN;
-  } else if (texture === 'glass') {
-    textureDefs = '<radialGradient id="glassRefract" cx="0.5" cy="0.5" r="0.5">' +
-      '<stop offset="0" stop-color="' + cLight + '" stop-opacity="0.42"/>' +
-      '<stop offset="0.6" stop-color="' + cLight + '" stop-opacity="0.14"/>' +
-      '<stop offset="1" stop-color="' + cLight + '" stop-opacity="0"/>' +
-    '</radialGradient>';
   } else if (texture === 'soft') {
     const softRim = soft.rim;
     const softShade = soft.shade;
@@ -2138,7 +2872,8 @@ export function composeSvg(settings, options = {}) {
     '</radialGradient>' +
     '<linearGradient id="eyeFill" x1="0" y1="0" x2="0" y2="1">' +
       '<stop offset="0" stop-color="#FFFFFF"/>' +
-      '<stop offset="1" stop-color="#E9F5FF"/>' +
+      '<stop offset="0.62" stop-color="#F6FBFF"/>' +
+      '<stop offset="1" stop-color="#D9ECFF"/>' +
     '</linearGradient>' +
     textureDefs +
     '<clipPath id="bodyClip"><path d="' + shapeD + '"/></clipPath>' +
@@ -2161,31 +2896,10 @@ export function composeSvg(settings, options = {}) {
       '<ellipse cx="-116" cy="-186" rx="152" ry="54" transform="rotate(-30 -116 -186)" fill="url(#softSpec)" opacity="0.42"/>' +
       '<rect x="-320" y="-320" width="640" height="640" fill="url(#softGrain)" opacity="0.62"/>';
     front = '';
-  } else if (texture === 'gloss') {
-    inside = shapePathTag('url(#bodyFill)') + shapePathTag('url(#rimGlow)') + shapePathTag('url(#shadeBottom)') +
-      '<ellipse cx="-95" cy="-150" rx="150" ry="95" transform="rotate(-32 -95 -150)" fill="url(#sheen)"/>' +
-      '<ellipse cx="-118" cy="-176" rx="78" ry="27" transform="rotate(-30 -118 -176)" fill="url(#gloss)"/>' +
-      '<ellipse cx="-176" cy="-208" rx="11" ry="11" fill="#FFFFFF" opacity="0.7"/>' +
-      '<path d="' + shapeD + '" fill="none" stroke="url(#rimStroke)" stroke-width="20"/>';
-    front = '<path d="' + shapeD + '" fill="none" stroke="' + cDeeper + '" stroke-opacity="0.32" stroke-width="5"/>';
-  } else if (texture === 'clay') {
-    inside = shapePathTag('url(#bodyFill)') + shapePathTag('url(#rimGlow)') + shapePathTag('url(#shadeBottom)') +
-      '<ellipse cx="-95" cy="-150" rx="172" ry="112" transform="rotate(-32 -95 -150)" fill="url(#sheen)"/>' +
-      '<rect x="-300" y="-300" width="600" height="600" fill="url(#clayGrain)"/>' +
-      '<path d="' + shapeD + '" fill="none" stroke="url(#rimStroke)" stroke-width="16"/>';
-    front = '<path d="' + shapeD + '" fill="none" stroke="' + cDeeper + '" stroke-opacity="0.22" stroke-width="4"/>';
-  } else if (texture === 'flat') {
-    inside = shapePathTag(base);
-    front = '';
-  } else if (texture === 'glass') {
-    inside = shapePathTag('url(#bodyFill)') + shapePathTag('url(#rimGlow)') + shapePathTag('url(#shadeBottom)') +
-      '<ellipse cx="55" cy="140" rx="190" ry="112" transform="rotate(-18 55 140)" fill="url(#glassRefract)"/>' +
-      '<ellipse cx="-95" cy="-150" rx="160" ry="100" transform="rotate(-32 -95 -150)" fill="url(#sheen)"/>' +
-      '<ellipse cx="-112" cy="-186" rx="86" ry="20" transform="rotate(-32 -112 -186)" fill="url(#gloss)"/>' +
-      '<ellipse cx="-188" cy="-216" rx="11" ry="11" fill="#FFFFFF" opacity="0.85"/>' +
-      '<ellipse cx="130" cy="164" rx="126" ry="17" transform="rotate(-32 130 164)" fill="#FFFFFF" opacity="0.24"/>' +
-      '<path d="' + shapeD + '" fill="none" stroke="url(#rimStroke)" stroke-width="34"/>';
-    front = '<path d="' + shapeD + '" fill="none" stroke="' + cDeep + '" stroke-opacity="0.5" stroke-width="5"/>';
+  } else if (material) {
+    back = material.back;
+    inside = material.inside;
+    front = material.front;
   } else if (texture === 'plush') {
     const fur = plushFur(shape);
     const toneStroke = group => group.tone === 'light'

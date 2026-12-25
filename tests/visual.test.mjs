@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync, readFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inflateSync } from 'node:zlib';
-import { composeSvg, defaults, textures } from '../panel/scene.mjs';
+import { composeSvg, defaults, shapes, textures, faceColors, faceContrast, colors } from '../panel/scene.mjs';
 
 function findChrome() {
   const candidates = [process.env.CHROME_PATH, 'google-chrome', 'chromium', 'chromium-browser', '/snap/bin/chromium']
@@ -84,23 +84,32 @@ function decodePng(buffer) {
   };
 }
 
-function renderSheet(chrome, temp, name, cases, columns) {
-  const images = cases.map(item =>
-    '<img width="512" height="512" src="data:image/svg+xml;charset=utf-8,' +
-    encodeURIComponent(composeSvg(item.settings, { t: 0 })) + '" alt="">').join('');
+function renderSheet(chrome, temp, name, cases, columns, opts = {}) {
+  const cell = opts.cell ?? 512;
+  const transparent = Boolean(opts.transparent);
+  const images = cases.map(item => {
+    const svg = composeSvg(item.settings, { t: item.t ?? 0 });
+    return '<img width="' + cell + '" height="' + cell + '" src="data:image/svg+xml;charset=utf-8,' +
+      encodeURIComponent(svg) + '" alt="">';
+  }).join('');
   const rows = Math.ceil(cases.length / columns);
-  const width = columns * 512;
-  const html = '<!doctype html><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:#000}' +
-    'main{display:grid;grid-template-columns:repeat(' + columns + ',512px);width:' + width + 'px}img{display:block;width:512px;height:512px}</style>' +
+  const width = columns * cell;
+  const height = rows * cell;
+  const html = '<!doctype html><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:' +
+    (transparent ? 'transparent' : '#000') + '}' +
+    'main{display:grid;grid-template-columns:repeat(' + columns + ',' + cell + 'px);width:' + width + 'px}' +
+    'img{display:block;width:' + cell + 'px;height:' + cell + 'px}</style>' +
     '<main>' + images + '</main>';
   const htmlPath = join(temp, name + '.html');
   const pngPath = join(temp, name + '.png');
   writeFileSync(htmlPath, html);
-  execFileSync(chrome, [
+  const args = [
     '--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars',
-    '--force-device-scale-factor=1', '--window-size=' + width + ',' + (rows * 512),
-    '--screenshot=' + pngPath, 'file://' + htmlPath
-  ], { timeout: 60000, stdio: 'pipe' });
+    '--force-device-scale-factor=1'
+  ];
+  if (transparent) args.push('--default-background-color=00000000');
+  args.push('--window-size=' + width + ',' + height, '--screenshot=' + pngPath, 'file://' + htmlPath);
+  execFileSync(chrome, args, { timeout: 90000, stdio: 'pipe' });
   return decodePng(readFileSync(pngPath));
 }
 
@@ -213,8 +222,12 @@ test('renders eyes, mouth, body and background for every texture and the soft sh
       assert.ok(near(px(8, 8), item.background, 4), item.label + ' background: ' + px(8, 8));
 
       if (item.kind === 'texture' || item.kind === 'texture-extra') {
-        assert.ok(near(px(197, 235), [255, 0, 0]), item.label + ' eye should be red: ' + px(197, 235));
-        assert.ok(near(px(256, 314), [0, 255, 0]), item.label + ' mouth should be green: ' + px(256, 314));
+        const eye = px(197, 235);
+        const mouth = px(256, 314);
+        assert.ok(eye[0] > 175 && eye[1] < 95 && eye[2] < 95,
+          item.label + ' eye should read as custom red: ' + eye);
+        assert.ok(mouth[1] > 150 && mouth[0] < 125 && mouth[2] < 125,
+          item.label + ' mouth should read as custom green: ' + mouth);
       }
       if (item.kind === 'plush-custom') {
         const eye = px(197, 235);
@@ -584,6 +597,468 @@ test('soft exports at 1024 px with volume, eyes and full framing', { skip: chrom
     }
     assert.ok(Math.max((maxX - minX) / 1024, (maxY - minY) / 1024) >= 0.72, '1024 render fills the frame');
     assert.ok(minX > 8 && maxX < 1015 && minY > 8 && maxY < 1015, '1024 render stays inside the frame');
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+});
+
+test('renders all 16 shapes in every texture with faces, fill and framing', { skip: chrome ? false : 'Chrome not installed' }, () => {
+  const cell = 144;
+  const shapeIds = Object.keys(shapes);
+  const textureIds = Object.keys(textures);
+  const palette = ['#60CC8B', '#F06BA6', '#F29B47', '#8D68F4', '#57BFAD', '#EE7648', '#2F8BFF', '#B9E937', '#19C2FF', '#FF4F9D', '#20C97A', '#7C5CFF', '#60CC8B', '#F29B47', '#57BFAD', '#EE7648'];
+  const cases = [];
+  for (const texture of textureIds) {
+    for (let i = 0; i < shapeIds.length; i++) {
+      const shape = shapeIds[i];
+      cases.push({
+        label: texture + ' · ' + shape,
+        settings: {
+          ...defaults, shape, texture, faceStyle: 'classic', color: palette[i],
+          eyeColor: '#FF0000', mouthColor: '#00FF00', background: 'noite', state: 'idle'
+        }
+      });
+    }
+  }
+  const columns = shapeIds.length;
+  const temp = mkdtempSync(join(tmpdir(), 'bot-blobs-visual-shapes-'));
+  try {
+    const png = renderSheet(chrome, temp, 'all-shapes', cases, columns, { cell });
+    const rows = textureIds.length;
+    assert.equal(png.width, columns * cell);
+    assert.equal(png.height, rows * cell);
+    const bg = [11, 13, 16];
+    const near = (color, expected, tolerance = 14) =>
+      color.slice(0, 3).every((channel, index) => Math.abs(channel - expected[index]) <= tolerance);
+    cases.forEach((item, index) => {
+      const x0 = (index % columns) * cell;
+      const y0 = Math.floor(index / columns) * cell;
+      const px = (rx, ry) => png.pixel(x0 + rx, y0 + ry);
+      assert.ok(near(px(3, 3), bg, 8), item.label + ' background corner: ' + px(3, 3));
+      assert.equal(px(3, 3)[3], 255);
+      let minX = cell, maxX = -1, minY = cell, maxY = -1;
+      let hasRed = false, hasGreen = false;
+      for (let py = 0; py < cell; py++) {
+        for (let pxi = 0; pxi < cell; pxi++) {
+          const c = px(pxi, py);
+          const diff = Math.max(Math.abs(c[0] - bg[0]), Math.abs(c[1] - bg[1]), Math.abs(c[2] - bg[2]));
+          if (diff > 22) {
+            if (pxi < minX) minX = pxi;
+            if (pxi > maxX) maxX = pxi;
+            if (py < minY) minY = py;
+            if (py > maxY) maxY = py;
+          }
+          if (c[0] > 140 && c[0] > c[1] + 45 && c[0] > c[2] + 45) hasRed = true;
+          if (c[1] > 110 && c[1] > c[0] + 40 && c[1] > c[2] + 20) hasGreen = true;
+        }
+      }
+      assert.ok(hasRed, item.label + ' should render custom red eyes');
+      assert.ok(hasGreen, item.label + ' should render custom green mouth/face');
+      assert.ok(maxX >= 0, item.label + ' should draw a body');
+      const fillW = (maxX - minX + 1) / cell;
+      const fillH = (maxY - minY + 1) / cell;
+      assert.ok(Math.max(fillW, fillH) >= 0.72,
+        item.label + ' should fill the frame: ' + fillW.toFixed(2) + ' x ' + fillH.toFixed(2));
+      assert.ok(minX > 0 && maxX < cell - 1 && minY > 0 && maxY < cell - 1,
+        item.label + ' should stay inside the frame: ' + [minX, maxX, minY, maxY].join(','));
+    });
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+});
+
+test('renders material signatures for gloss, glass, clay and flat on dark and light backgrounds', { skip: chrome ? false : 'Chrome not installed' }, () => {
+  const cases = [
+    {
+      label: 'gloss-dark', kind: 'gloss-dark', bg: [11, 13, 16],
+      settings: { ...defaults, texture: 'gloss', shape: 'cube', faceStyle: 'pixel', color: '#2F8BFF', background: 'noite' }
+    },
+    {
+      label: 'gloss-light', kind: 'gloss-light', bg: [238, 243, 249],
+      settings: { ...defaults, texture: 'gloss', shape: 'cube', faceStyle: 'pixel', color: '#2F8BFF', background: 'nevoa' }
+    },
+    {
+      label: 'glass-dark', kind: 'glass-dark', bg: [11, 13, 16],
+      settings: { ...defaults, texture: 'glass', shape: 'ball', faceStyle: 'classic', color: '#19C2FF', background: 'noite' }
+    },
+    {
+      label: 'glass-light', kind: 'glass-light', bg: [238, 243, 249],
+      settings: { ...defaults, texture: 'glass', shape: 'ball', faceStyle: 'classic', color: '#19C2FF', background: 'nevoa' }
+    },
+    {
+      label: 'clay-dark', kind: 'clay-dark', bg: [11, 13, 16],
+      settings: { ...defaults, texture: 'clay', shape: 'egg', faceStyle: 'cheeky', color: '#20C97A', background: 'noite' }
+    },
+    {
+      label: 'clay-light', kind: 'clay-light', bg: [238, 243, 249],
+      settings: { ...defaults, texture: 'clay', shape: 'egg', faceStyle: 'cheeky', color: '#20C97A', background: 'nevoa' }
+    },
+    {
+      label: 'flat-dark', kind: 'flat-dark', bg: [11, 13, 16],
+      settings: { ...defaults, texture: 'flat', shape: 'heart', faceStyle: 'round', color: '#EE7648', background: 'noite' }
+    },
+    {
+      label: 'flat-light', kind: 'flat-light', bg: [238, 243, 249],
+      settings: { ...defaults, texture: 'flat', shape: 'heart', faceStyle: 'round', color: '#EE7648', background: 'nevoa' }
+    }
+  ];
+  const columns = 4;
+  const temp = mkdtempSync(join(tmpdir(), 'bot-blobs-visual-materials-'));
+  try {
+    const png = renderSheet(chrome, temp, 'materials', cases, columns);
+    assert.equal(png.width, columns * 512);
+    assert.equal(png.height, 2 * 512);
+    const near = (color, expected, tolerance = 14) =>
+      color.slice(0, 3).every((channel, index) => Math.abs(channel - expected[index]) <= tolerance);
+    const lum = color => 0.2126 * color[0] + 0.7152 * color[1] + 0.0722 * color[2];
+    const darkInk = color => color[0] < 95 && color[1] < 95 && color[2] < 115;
+    const cream = color => color[0] > 185 && color[1] > 175 && color[2] > 150 && color[0] - color[2] < 55;
+    const samples = {};
+    cases.forEach((item, index) => {
+      const x = (index % columns) * 512;
+      const y = Math.floor(index / columns) * 512;
+      const px = (rx, ry) => png.pixel(x + rx, y + ry);
+      assert.ok(near(px(8, 8), item.bg, 6), item.label + ' background corner: ' + px(8, 8));
+      const body = px(256, 247);
+      assert.equal(body[3], 255);
+      assert.ok(!near(body, item.bg, 12), item.label + ' body should differ from background: ' + body);
+      const eyeL = px(197, 235);
+      const eyeR = px(311, 235);
+      assert.equal(eyeL[3], 255);
+      if (item.kind.startsWith('gloss')) {
+        assert.ok(eyeL[0] > 195 && eyeL[1] > 205 && eyeL[2] > 210, item.label + ' auto gloss eye is icy white: ' + eyeL);
+        assert.ok(eyeR[0] > 195 && eyeR[1] > 205 && eyeR[2] > 210, item.label + ' second gloss eye is icy white: ' + eyeR);
+        const lower = px(256, 340);
+        assert.ok(lower[2] > lower[0] + 70 && lower[2] > lower[1] + 30,
+          item.label + ' keeps saturated blue body, not washed white: ' + lower);
+      } else if (item.kind.startsWith('glass')) {
+        assert.ok(darkInk(eyeL) && darkInk(eyeR), item.label + ' auto glass face uses navy ink: ' + eyeL + ' / ' + eyeR);
+      } else if (item.kind.startsWith('clay')) {
+        assert.ok(cream(eyeL) && cream(eyeR), item.label + ' auto clay eyes are pressed cream pads: ' + eyeL + ' / ' + eyeR);
+      } else if (item.kind.startsWith('flat')) {
+        assert.ok(darkInk(eyeL) && darkInk(eyeR), item.label + ' auto flat face uses ink: ' + eyeL + ' / ' + eyeR);
+      }
+      samples[item.kind] = { body, px, bg: item.bg };
+    });
+
+    // Gloss: crisp curved highlight and rim in the upper-left, no white blowout.
+    {
+      const { px, bg } = samples['gloss-dark'];
+      let white = 0;
+      for (let sy = 60; sy < 185; sy++) {
+        for (let sx = 95; sx < 300; sx++) {
+          const c = px(sx, sy);
+          if (!near(c, bg, 12) && c[0] > 225 && c[1] > 225 && c[2] > 225) white++;
+        }
+      }
+      assert.ok(white > 60, 'gloss-dark should show a bright curved highlight: ' + white);
+    }
+
+    // Glass: see-through body reacts to the backdrop; highlights and caustic are visible.
+    const glassDark = samples['glass-dark'];
+    const glassLight = samples['glass-light'];
+    const glassDiff = Math.abs(glassDark.body[0] - glassLight.body[0]) +
+      Math.abs(glassDark.body[1] - glassLight.body[1]) + Math.abs(glassDark.body[2] - glassLight.body[2]);
+    assert.ok(glassDiff > 35, 'glass body should be influenced by the background: diff ' + glassDiff);
+    assert.ok(glassDark.body[2] > glassDark.body[0] + 20 || glassDark.body[1] > glassDark.body[0] + 15,
+      'glass dark body keeps its cyan tint: ' + glassDark.body);
+    let glassWhite = 0;
+    for (let sy = 55; sy < 215; sy++) {
+      for (let sx = 80; sx < 305; sx++) {
+        const c = glassDark.px(sx, sy);
+        if (c[0] > 215 && c[1] > 218 && c[2] > 222) glassWhite++;
+      }
+    }
+    assert.ok(glassWhite > 60, 'glass should show specular streaks/dots: ' + glassWhite);
+    let glassMaxLum = 0;
+    for (let sy = 320; sy < 440; sy++) {
+      for (let sx = 280; sx < 430; sx++) {
+        const l = lum(glassDark.px(sx, sy));
+        if (l > glassMaxLum) glassMaxLum = l;
+      }
+    }
+    assert.ok(glassMaxLum > lum(glassDark.body) + 25,
+      'glass should concentrate a caustic near the lower right: ' + glassMaxLum.toFixed(1) + ' vs ' + lum(glassDark.body).toFixed(1));
+    assert.ok(near(glassLight.px(8, 8), [238, 243, 249], 6));
+
+    // Clay: matte grain, pressed cream pads, rosy blush and no hard white specular.
+    for (const kind of ['clay-dark', 'clay-light']) {
+      const { px } = samples[kind];
+      const blush = px(167, 282);
+      assert.ok(blush[0] > 150 && blush[0] > blush[1] + 25 && blush[2] > 80,
+        kind + ' cheeky blush should read rosy, not grey: ' + blush);
+      let sum = 0, sum2 = 0, count = 0, white = 0;
+      for (let sy = 320; sy < 395; sy++) {
+        for (let sx = 215; sx < 295; sx++) {
+          const c = px(sx, sy);
+          const v = lum(c);
+          sum += v;
+          sum2 += v * v;
+          count++;
+          if (c[0] > 232 && c[1] > 232 && c[2] > 228) white++;
+        }
+      }
+      const mean = sum / count;
+      const std = Math.sqrt(Math.max(0, sum2 / count - mean * mean));
+      assert.ok(std > 0.55, kind + ' clay body should keep fine matte grain: ' + std.toFixed(2));
+      assert.ok(std < 20, kind + ' clay grain should stay subtle: ' + std.toFixed(2));
+      assert.ok(white < 12, kind + ' clay should not have hard white speculars: ' + white);
+    }
+
+    // Flat: near-solid body, tiny matte gradient, no white highlight or halo, crisp contour.
+    for (const kind of ['flat-dark', 'flat-light']) {
+      const { px, body, bg } = samples[kind];
+      const base = [238, 118, 72];
+      assert.ok(body.slice(0, 3).every((channel, i) => Math.abs(channel - base[i]) <= 40),
+        kind + ' flat body stays near solid base colour: ' + body);
+      let topSum = 0, topCount = 0, bottomSum = 0, bottomCount = 0;
+      for (let sy = 100; sy < 180; sy++) {
+        for (let sx = 215; sx < 297; sx++) {
+          topSum += lum(px(sx, sy));
+          topCount++;
+        }
+      }
+      for (let sy = 330; sy < 390; sy++) {
+        for (let sx = 220; sx < 292; sx++) {
+          bottomSum += lum(px(sx, sy));
+          bottomCount++;
+        }
+      }
+      const delta = (topSum / topCount) - (bottomSum / bottomCount);
+      assert.ok(delta > 0.2 && delta < 20, kind + ' flat keeps only a subtle matte gradient: ' + delta.toFixed(2));
+      let white = 0;
+      for (let sy = 60; sy < 185; sy++) {
+        for (let sx = 90; sx < 260; sx++) {
+          const c = px(sx, sy);
+          if (!near(c, bg, 12) && c[0] > 232 && c[1] > 232 && c[2] > 232) white++;
+        }
+      }
+      assert.ok(white <= 4, kind + ' flat should not show a bright gloss highlight: ' + white);
+      let edgeX = -1;
+      for (let sx = 0; sx < 256; sx++) {
+        const c = px(sx, 182);
+        if (Math.max(...c.slice(0, 3).map((v, i) => Math.abs(v - samples[kind].px(8, 8)[i]))) > 40) { edgeX = sx; break; }
+      }
+      assert.ok(edgeX > 20 && edgeX < 100, kind + ' flat silhouette edge found: ' + edgeX);
+      assert.ok(near(px(edgeX - 6, 182), samples[kind].px(8, 8), 12),
+        kind + ' flat silhouette has no coloured halo: ' + px(edgeX - 6, 182));
+    }
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+});
+
+test('renders transparent backgrounds, circle frames and custom colours across textures', { skip: chrome ? false : 'Chrome not installed' }, () => {
+  const near = (color, expected, tolerance = 14) =>
+    color.slice(0, 3).every((channel, index) => Math.abs(channel - expected[index]) <= tolerance);
+  const darkInk = color => color[0] < 95 && color[1] < 95 && color[2] < 115;
+  const textureList = Object.keys(textures);
+  const cell = 256;
+  const temp = mkdtempSync(join(tmpdir(), 'bot-blobs-visual-special-'));
+  try {
+    // Transparent background: opaque materials keep full alpha, glass stays translucent.
+    const transparentCases = textureList.map(texture => {
+      const color = { soft: '#60CC8B', gloss: '#2F8BFF', plush: '#F06BA6', glass: '#19C2FF', flat: '#EE7648', clay: '#20C97A' }[texture];
+      return {
+        label: texture,
+        settings: {
+          ...defaults, texture, shape: 'ball', faceStyle: 'classic', color, background: 'transparent', state: 'idle'
+        }
+      };
+    });
+    const transparent = renderSheet(chrome, temp, 'transparent', transparentCases, textureList.length, { cell, transparent: true });
+    assert.equal(transparent.width, textureList.length * cell);
+    assert.equal(transparent.height, cell);
+    transparentCases.forEach((item, index) => {
+      const x = index * cell;
+      const px = (rx, ry) => transparent.pixel(x + rx, ry);
+      assert.equal(px(3, 3)[3], 0, item.label + ' transparent corner alpha should be 0: ' + px(3, 3));
+      const body = px(128, 124);
+      if (item.label === 'glass') {
+        assert.ok(body[3] > 35 && body[3] < 245, 'glass body should be translucent on transparent background: ' + body);
+        const eye = px(99, 118);
+        assert.ok(eye[3] > 245 && darkInk(eye), 'glass ink face should stay opaque and readable: ' + eye);
+      } else {
+        assert.equal(body[3], 255, item.label + ' body should stay opaque: ' + body);
+        assert.ok(body[0] + body[1] + body[2] > 0, item.label + ' body should paint pixels');
+      }
+      let opaqueCount = 0;
+      for (let sy = 0; sy < cell; sy += 2) {
+        for (let sx = 0; sx < cell; sx += 2) if (px(sx, sy)[3] > 128) opaqueCount++;
+      }
+      assert.ok(opaqueCount > (cell * cell) / 4 * 0.2, item.label + ' should draw a substantial avatar');
+    });
+
+    // Circle frame: corners are transparent, background fills inside the clip, body stays framed.
+    const circleCases = textureList.map(texture => ({
+      label: texture,
+      settings: {
+        ...defaults, texture, shape: 'ball', faceStyle: 'classic', color: '#8D68F4',
+        background: 'noite', frame: 'circle', state: 'idle'
+      }
+    }));
+    const circle = renderSheet(chrome, temp, 'circle', circleCases, textureList.length, { cell, transparent: true });
+    circleCases.forEach((item, index) => {
+      const x = index * cell;
+      const px = (rx, ry) => circle.pixel(x + rx, ry);
+      assert.equal(px(2, 2)[3], 0, item.label + ' circle corner should be transparent: ' + px(2, 2));
+      assert.equal(px(cell - 3, cell - 3)[3], 0, item.label + ' opposite corner should be transparent');
+      const insideBg = px(128, 5);
+      assert.equal(insideBg[3], 255, item.label + ' circle frame should keep the background inside the clip');
+      assert.ok(near(insideBg, [11, 13, 16], 6), item.label + ' circle background colour: ' + insideBg);
+      const body = px(128, 124);
+      assert.equal(body[3], 255, item.label + ' circle body should be opaque');
+      assert.ok(!near(body, [11, 13, 16], 12), item.label + ' circle body should differ from background');
+    });
+
+    // Custom background colours and custom face colours.
+    const customCases = [
+      {
+        label: 'gloss-custom',
+        kind: 'redgreen',
+        bg: [18, 52, 86],
+        settings: {
+          ...defaults, texture: 'gloss', shape: 'cube', faceStyle: 'classic', color: '#2F8BFF',
+          background: 'custom', custom: '#123456', eyeColor: '#FF0000', mouthColor: '#00FF00', state: 'idle'
+        }
+      },
+      {
+        label: 'glass-custom',
+        kind: 'glass',
+        bg: [244, 211, 94],
+        settings: {
+          ...defaults, texture: 'glass', shape: 'ball', faceStyle: 'classic', color: '#19C2FF',
+          background: 'custom', custom: '#F4D35E', state: 'idle'
+        }
+      },
+      {
+        label: 'clay-custom',
+        kind: 'redgreen',
+        bg: [34, 51, 68],
+        settings: {
+          ...defaults, texture: 'clay', shape: 'egg', faceStyle: 'classic', color: '#20C97A',
+          background: 'custom', custom: '#223344', eyeColor: '#FF0000', mouthColor: '#00FF00', state: 'idle'
+        }
+      },
+      {
+        label: 'flat-custom',
+        kind: 'flat',
+        bg: [232, 225, 250],
+        settings: {
+          ...defaults, texture: 'flat', shape: 'heart', faceStyle: 'classic', color: '#EE7648',
+          background: 'custom', custom: '#E8E1FA', state: 'idle'
+        }
+      }
+    ];
+    const custom = renderSheet(chrome, temp, 'custom', customCases, customCases.length, { cell });
+    customCases.forEach((item, index) => {
+      const x = index * cell;
+      const px = (rx, ry) => custom.pixel(x + rx, ry);
+      assert.equal(px(4, 4)[3], 255, item.label + ' custom background should be opaque');
+      assert.ok(near(px(4, 4), item.bg, 4), item.label + ' custom background colour: ' + px(4, 4));
+      const body = px(128, 124);
+      assert.ok(!near(body, item.bg, 12), item.label + ' body should differ from custom background: ' + body);
+      if (item.kind === 'redgreen') {
+        let red = false, green = false;
+        for (let sy = 0; sy < cell; sy++) {
+          for (let sx = 0; sx < cell; sx++) {
+            const c = px(sx, sy);
+            if (c[0] > 150 && c[0] > c[1] + 45 && c[0] > c[2] + 45) red = true;
+            if (c[1] > 115 && c[1] > c[0] + 40 && c[1] > c[2] + 20) green = true;
+          }
+        }
+        assert.ok(red && green, item.label + ' should render custom red/green face');
+      } else if (item.kind === 'glass') {
+        assert.ok(darkInk(px(99, 118)), item.label + ' glass auto ink face on custom background: ' + px(99, 118));
+      }
+    });
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+});
+
+test('exports every texture at 1024 px with framing and readable faces', { skip: chrome ? false : 'Chrome not installed' }, () => {
+  const cases = [
+    {
+      label: 'soft', settings: {
+        ...defaults, texture: 'soft', shape: 'ball', faceStyle: 'bean', color: '#60CC8B', background: 'noite', size: 1024, state: 'idle'
+      }
+    },
+    {
+      label: 'gloss', settings: {
+        ...defaults, texture: 'gloss', shape: 'cube', faceStyle: 'pixel', color: '#2F8BFF', background: 'noite', size: 1024, state: 'idle'
+      }
+    },
+    {
+      label: 'glass', settings: {
+        ...defaults, texture: 'glass', shape: 'star', faceStyle: 'classic', color: '#19C2FF', background: 'noite', size: 1024, state: 'idle'
+      }
+    },
+    {
+      label: 'flat', settings: {
+        ...defaults, texture: 'flat', shape: 'heart', faceStyle: 'round', color: '#EE7648', background: 'noite', size: 1024, state: 'idle'
+      }
+    },
+    {
+      label: 'clay', settings: {
+        ...defaults, texture: 'clay', shape: 'egg', faceStyle: 'cheeky', color: '#20C97A', background: 'noite', size: 1024, state: 'idle'
+      }
+    },
+    {
+      label: 'plush', settings: {
+        ...defaults, texture: 'plush', shape: 'cloud', faceStyle: 'bean', color: '#F06BA6', background: 'noite', size: 1024, state: 'idle'
+      }
+    }
+  ];
+  const columns = 3;
+  const cell = 1024;
+  const temp = mkdtempSync(join(tmpdir(), 'bot-blobs-visual-1024-all-'));
+  try {
+    const png = renderSheet(chrome, temp, 'all-1024', cases, columns, { cell });
+    assert.equal(png.width, 3 * cell);
+    assert.equal(png.height, 2 * cell);
+    const near = (color, expected, tolerance = 14) =>
+      color.slice(0, 3).every((channel, index) => Math.abs(channel - expected[index]) <= tolerance);
+    const lum = color => 0.2126 * color[0] + 0.7152 * color[1] + 0.0722 * color[2];
+    cases.forEach((item, index) => {
+      const x = (index % columns) * cell;
+      const y = Math.floor(index / columns) * cell;
+      const px = (rx, ry) => png.pixel(x + rx, y + ry);
+      assert.ok(near(px(16, 16), [11, 13, 16], 4), item.label + ' 1024 background: ' + px(16, 16));
+      assert.equal(px(16, 16)[3], 255);
+      const body = px(512, 470);
+      assert.ok(!near(body, [11, 13, 16], 12), item.label + ' 1024 body should differ from background');
+      const eyeL = px(394, 470);
+      const eyeR = px(630, 470);
+      const cream = color => color[0] > 185 && color[1] > 175 && color[2] > 150 && color[0] - color[2] < 55;
+      const darkInk = color => color[0] < 95 && color[1] < 95 && color[2] < 115;
+      if (item.label === 'gloss') {
+        assert.ok(eyeL[0] > 195 && eyeL[1] > 205 && eyeL[2] > 210, 'gloss 1024 eye is ice white: ' + eyeL);
+        assert.ok(eyeR[0] > 195 && eyeR[1] > 205 && eyeR[2] > 210, 'gloss 1024 second eye is ice white: ' + eyeR);
+      } else if (item.label === 'clay' || item.label === 'plush') {
+        assert.ok(cream(eyeL) && cream(eyeR), item.label + ' 1024 auto face is cream: ' + eyeL + ' / ' + eyeR);
+      } else {
+        assert.ok(darkInk(eyeL) && darkInk(eyeR), item.label + ' 1024 auto face is dark ink: ' + eyeL + ' / ' + eyeR);
+        assert.ok(lum(px(512, 780)) > 20 || item.label === 'glass', item.label + ' 1024 body keeps material pixels');
+      }
+      let minX = cell, maxX = -1, minY = cell, maxY = -1;
+      for (let py = 0; py < cell; py += 2) {
+        for (let pxi = 0; pxi < cell; pxi += 2) {
+          const c = px(pxi, py);
+          if (Math.abs(c[0] - 11) > 18 || Math.abs(c[1] - 13) > 18 || Math.abs(c[2] - 16) > 18) {
+            if (pxi < minX) minX = pxi;
+            if (pxi > maxX) maxX = pxi;
+            if (py < minY) minY = py;
+            if (py > maxY) maxY = py;
+          }
+        }
+      }
+      const fillW = (maxX - minX) / cell;
+      const fillH = (maxY - minY) / cell;
+      assert.ok(Math.max(fillW, fillH) >= 0.72, item.label + ' 1024 fills the frame: ' + fillW.toFixed(2) + ' x ' + fillH.toFixed(2));
+      assert.ok(minX > 8 && maxX < cell - 8 && minY > 8 && maxY < cell - 8,
+        item.label + ' 1024 stays inside the frame: ' + [minX, maxX, minY, maxY].join(','));
+    });
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }

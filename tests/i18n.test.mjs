@@ -70,6 +70,8 @@ test('every scene option, colour, background and ready style has PT and EN label
   for (const id of Object.keys(LABELS.shapes)) assert.ok(Object.hasOwn(shapes, id), 'stale shape label ' + id);
   for (const id of Object.keys(LABELS.textures)) assert.ok(Object.hasOwn(textures, id), 'stale texture label ' + id);
   for (const id of Object.keys(LABELS.faceStyles)) assert.ok(Object.hasOwn(faceStyles, id), 'stale face style label ' + id);
+  assert.deepEqual(Object.keys(LABELS.shapes), Object.keys(shapes), 'shape labels follow the scene order');
+  assert.ok(Object.keys(shapes).length >= 16, 'at least 16 shapes have labels');
   const app = readFileSync(new URL('../panel/app.mjs', import.meta.url), 'utf8');
   const styleIds = [...app.matchAll(/\{ id: '([a-z]+)', patch: \{ shape:/g)].map(m => m[1]);
   assert.equal(styleIds.length, 6);
@@ -90,6 +92,16 @@ test('translations interpolate variables and localise labels', () => {
   assert.equal(pt.shape('flower'), 'Flor');
   assert.equal(en.shape('clover'), 'Clover');
   assert.equal(pt.shape('triangle'), 'Triângulo');
+  assert.equal(pt.shape('drop'), 'Gota');
+  assert.equal(en.shape('drop'), 'Drop');
+  assert.equal(pt.shape('capsule'), 'Cápsula');
+  assert.equal(en.shape('capsule'), 'Capsule');
+  assert.equal(pt.shape('jelly'), 'Medusa');
+  assert.equal(en.shape('jelly'), 'Jellyfish');
+  assert.equal(pt.shape('octopus'), 'Polvo');
+  assert.equal(en.shape('octopus'), 'Octopus');
+  assert.equal(pt.shape('diamond'), 'Losango');
+  assert.equal(en.shape('diamond'), 'Diamond');
   assert.equal(pt.texture('soft'), 'Soft 3D');
   assert.equal(en.texture('soft'), 'Soft 3D');
   assert.equal(pt.texture('plush'), 'Pelúcia');
