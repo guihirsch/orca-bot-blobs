@@ -319,9 +319,9 @@ const TEXTURE_PARAMS = {
     stops: [[0, 'light'], [0.26, 'mid'], [0.58, 'base'], [0.88, 'deep'], [1, 'deeper']]
   },
   plush: {
-    shadow: 0.34, halo: [0.26, 0.09], light: 0.36, mid: 0.18, deep: 0.29, deeper: 0.48, rim: 0.42,
-    sheen: [0.26, 0.05], rimGlow: [0.34, 0.1], rimStroke: [0, 0, 0],
-    stops: [[0, 'light'], [0.4, 'base'], [0.82, 'deep'], [1, 'deeper']]
+    shadow: 0.34, halo: [0.18, 0.05], light: 0.2, mid: 0.08, deep: 0.3, deeper: 0.46, rim: 0.36,
+    sheen: [0.18, 0.03], rimGlow: [0.22, 0.07], rimStroke: [0, 0, 0],
+    stops: [[0, 'light'], [0.28, 'mid'], [0.55, 'base'], [0.82, 'deep'], [1, 'deeper']]
   },
   glass: {
     shadow: 0.26, halo: [0.42, 0.18], light: 0.8, mid: 0.4, deep: 0.3, deeper: 0.5, rim: 0.72,
@@ -414,15 +414,6 @@ export function darken(hex, amount) {
 function luminance(hex) {
   const [r, g, b] = hexToRgb(hex);
   return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-}
-
-// Nudges a colour toward a warm neighbour, for heathered wool fibres.
-function shiftHue(hex, amount, satMul, lightAdd) {
-  const { h, s, l } = rgbToHsl(hexToRgb(hex));
-  let diff = 0.11 - h;
-  if (diff > 0.5) diff -= 1;
-  if (diff < -0.5) diff += 1;
-  return hslToHex(h + diff * amount, clamp01(s * satMul), clamp01(l + (1 - l) * lightAdd));
 }
 
 export function escapeXml(value) {
@@ -555,14 +546,14 @@ function smoothClosedPath(points) {
   return d + ' Z';
 }
 
-// Needle-felted wool has an uneven, softly lumpy outline instead of a clean vector edge.
+// Needle-felted wool has a gently uneven, softly swollen outline instead of a hard vector edge.
 function buildPlushPath(shape) {
   const seeds = {
     ball: 101, cube: 131, egg: 157, blob: 191, heart: 223, star: 269,
     cloud: 307, flower: 331, clover: 353, ghost: 379, triangle: 397
   };
   const rnd = mulberry32(seeds[shape]);
-  const base = resampleOutline(outlinePoints(shape), 220);
+  const base = resampleOutline(outlinePoints(shape), 200);
   const phase = rnd() * TAU;
   const points = base.map((p, i) => {
     const prev = base[(i + base.length - 1) % base.length];
@@ -573,8 +564,8 @@ function buildPlushPath(shape) {
     tx /= tl; ty /= tl;
     const nx = ty;
     const ny = -tx;
-    const bump = 2.6 * Math.sin(i * 0.62 + phase) + 1.7 * Math.sin(i * 1.43 + phase * 2.1) +
-      (rnd() - 0.5) * 2.3 + 1.1;
+    const bump = 1 + 1.4 * Math.sin(i * 0.19 + phase) + 0.85 * Math.sin(i * 0.43 + phase * 2.3) +
+      0.35 * Math.sin(i * 0.91 + phase * 0.7) + (rnd() - 0.5) * 0.45;
     return [p[0] + nx * bump, p[1] + ny * bump];
   });
   return smoothClosedPath(points);
@@ -582,174 +573,409 @@ function buildPlushPath(shape) {
 
 const PLUSH_PATHS = Object.fromEntries(Object.keys(SHAPE_PATHS).map(shape => [shape, buildPlushPath(shape)]));
 
-function buildWoolGeometry(shape) {
-  const seeds = {
-    ball: 211, cube: 229, egg: 251, blob: 277, heart: 293, star: 313,
-    cloud: 331, flower: 347, clover: 359, ghost: 367, triangle: 373
-  };
-  const rnd = mulberry32(seeds[shape]);
-  const points = resampleOutline(outlinePoints(shape), 168);
-  const outer = [];
-  for (let i = 0; i < points.length; i++) {
-    const p = points[i];
-    const prev = points[(i + points.length - 1) % points.length];
-    const next = points[(i + 1) % points.length];
-    let tx = next[0] - prev[0];
-    let ty = next[1] - prev[1];
-    const tl = Math.hypot(tx, ty) || 1;
-    tx /= tl; ty /= tl;
-    const nx = ty;
-    const ny = -tx;
+// Dense brushed fur: fine strands flow radially from a crown at top centre,
+// with a dark undercoat, mid coat, light tips, glints and a soft fuzz halo.
+// All geometry is baked once per shape, in body-local coordinates; colour is
+// injected at compose time through gradients so every shape/colour is cheap.
 
-    // One loose hooked fibre per perimeter step.
-    const baseDist = 5 + rnd() * 6;
-    const along = (rnd() - 0.5) * 8;
-    const bx = p[0] - nx * baseDist + tx * along;
-    const by = p[1] - ny * baseDist + ty * along;
-    const len = 5 + rnd() * 9;
-    const lean = (rnd() - 0.5) * 14 + (rnd() < 0.5 ? 2 : -2);
-    const mx = p[0] + nx * len * 0.55 + tx * lean * 0.45 + (rnd() - 0.5) * 4;
-    const my = p[1] + ny * len * 0.55 + ty * lean * 0.45 + (rnd() - 0.5) * 4 + len * 0.12;
-    const tipx = p[0] + nx * len + tx * lean;
-    const tipy = p[1] + ny * len + ty * lean + len * 0.22;
-    const side = rnd() < 0.5 ? 1 : -1;
-    const hx = tipx + tx * side * (3 + rnd() * 5) - nx * (1 + rnd() * 2.5);
-    const hy = tipy + ty * side * (3 + rnd() * 5) - ny * (1 + rnd() * 2.5) + 1.5;
-    const c2x = tipx + tx * side * 1.5 + nx * 1.2;
-    const c2y = tipy + ty * side * 1.5 + ny * 1.2;
-    outer.push({
-      bx, by, mx, my, tipx, tipy, c2x, c2y, hx, hy,
-      w: 1.8 + rnd() * 1.8, op: 0.3 + rnd() * 0.28, tone: Math.floor(rnd() * 4)
-    });
+const PLUSH_SEEDS = {
+  ball: 211, cube: 229, egg: 251, blob: 277, heart: 293, star: 313,
+  cloud: 331, flower: 347, clover: 359, ghost: 367, triangle: 373
+};
 
-    // Short micro-fuzz near the edge, sometimes two.
-    const fuzzCount = rnd() < 0.6 ? 2 : 1;
-    for (let k = 0; k < fuzzCount; k++) {
-      const fb = 1 + rnd() * 4;
-      const fa = (rnd() - 0.5) * 10;
-      const fx = p[0] - nx * fb + tx * fa;
-      const fy = p[1] - ny * fb + ty * fa;
-      const flen = 3 + rnd() * 5;
-      const flean = (rnd() - 0.5) * 9;
-      const ftx = p[0] + nx * flen + tx * flean;
-      const fty = p[1] + ny * flen + ty * flean + 1;
-      outer.push({
-        bx: fx, by: fy,
-        cx: (fx + ftx) / 2 + tx * ((rnd() - 0.5) * 3),
-        cy: (fy + fty) / 2 + ty * ((rnd() - 0.5) * 3),
-        tx: ftx, ty: fty,
-        w: 1.4 + rnd() * 1.3, op: 0.32 + rnd() * 0.28, tone: Math.floor(rnd() * 4)
-      });
-    }
-  }
-  return outer;
+function compactNumber(value) {
+  const rounded = Math.round(value * 10) / 10;
+  if (Object.is(rounded, -0)) return '0';
+  const text = String(rounded);
+  if (text.startsWith('0.')) return text.slice(1);
+  if (text.startsWith('-0.')) return '-' + text.slice(2);
+  return text;
 }
 
-const WOOL = Object.fromEntries(Object.keys(SHAPE_PATHS).map(shape => [shape, buildWoolGeometry(shape)]));
+// Fur path data is rounded to half a body unit (~0.38 px at 512), which keeps
+// thousands of strands compact without any visible stair-stepping.
+function furNumber(value) {
+  const rounded = Math.round(value * 2) / 2;
+  if (Object.is(rounded, -0)) return '0';
+  const text = String(rounded);
+  if (text.startsWith('0.')) return text.slice(1);
+  if (text.startsWith('-0.')) return '-' + text.slice(2);
+  return text;
+}
 
-function woolFiberPaths(list, colors) {
+function furSeq(values) {
   let out = '';
-  for (const s of list) {
-    let d = 'M ' + fmt(s.bx) + ' ' + fmt(s.by);
-    if (s.mx !== undefined) {
-      d += ' Q ' + fmt(s.mx) + ' ' + fmt(s.my) + ' ' + fmt(s.tipx) + ' ' + fmt(s.tipy) +
-        ' Q ' + fmt(s.c2x) + ' ' + fmt(s.c2y) + ' ' + fmt(s.hx) + ' ' + fmt(s.hy);
-    } else {
-      d += ' Q ' + fmt(s.cx) + ' ' + fmt(s.cy) + ' ' + fmt(s.tx) + ' ' + fmt(s.ty);
-    }
-    out += '<path d="' + d + '" fill="none" stroke="' + colors[s.tone] + '" stroke-width="' + fmt(s.w) +
-      '" stroke-linecap="round" opacity="' + fmt(s.op) + '"/>';
+  for (const value of values) {
+    const text = furNumber(value);
+    if (!out) out = text;
+    else if (text[0] === '-') out += text;
+    else out += ' ' + text;
   }
   return out;
 }
 
-// Curly wool fibres, baked into tile geometry. Colours are injected per compose.
-function buildCurlTile(seed, size, count, rMin, rMax, widthMin, widthMax, opMin, opMax) {
-  const rnd = mulberry32(seed);
-  const margin = rMax * 2.2 + 7;
-  const tones = [[], [], [], [], [], []];
-  for (let i = 0; i < count; i++) {
-    const cx = margin + rnd() * (size - margin * 2);
-    const cy = margin + rnd() * (size - margin * 2);
-    let d;
-    if (rnd() < 0.56) {
-      const r = rMin + rnd() * (rMax - rMin);
-      const start = rnd() * TAU;
-      const sweep = Math.PI * (1.1 + rnd() * 0.85);
-      const sx = cx + Math.cos(start) * r;
-      const sy = cy + Math.sin(start) * r;
-      const ex = cx + Math.cos(start + sweep) * r;
-      const ey = cy + Math.sin(start + sweep) * r;
-      const large = sweep > Math.PI ? 1 : 0;
-      d = 'M ' + fmt(sx) + ' ' + fmt(sy) + ' A ' + fmt(r) + ' ' + fmt(r) + ' 0 ' + large + ' 1 ' +
-        fmt(ex) + ' ' + fmt(ey);
-      if (rnd() < 0.55 && sweep < Math.PI * 1.75) {
-        const ang = start + sweep;
-        const side = rnd() < 0.5 ? 1.4 : -1.4;
-        const back = 0.5 + rnd() * 0.6;
-        const tx = ex + Math.cos(ang + side) * r * back;
-        const ty = ey + Math.sin(ang + side) * r * back;
-        const c1x = ex + Math.cos(ang - 0.6) * r * 0.5;
-        const c1y = ey + Math.sin(ang - 0.6) * r * 0.5;
-        d += ' Q ' + fmt(c1x) + ' ' + fmt(c1y) + ' ' + fmt(tx) + ' ' + fmt(ty);
+function insidePolygon(points, x, y) {
+  let inside = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const xi = points[i][0], yi = points[i][1];
+    const xj = points[j][0], yj = points[j][1];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function distanceToOutline(points, x, y) {
+  let best = Infinity;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const ax = points[j][0], ay = points[j][1];
+    const bx = points[i][0], by = points[i][1];
+    const vx = bx - ax, vy = by - ay;
+    const l2 = vx * vx + vy * vy || 1;
+    const t = clamp01(((x - ax) * vx + (y - ay) * vy) / l2);
+    const dx = x - (ax + vx * t);
+    const dy = y - (ay + vy * t);
+    const d = dx * dx + dy * dy;
+    if (d < best) best = d;
+  }
+  return Math.sqrt(best);
+}
+
+const PLUSH_CROWN = [0, -140];
+
+function plushFlow(x, y) {
+  let dx = x - PLUSH_CROWN[0];
+  let dy = y - PLUSH_CROWN[1];
+  const d = Math.hypot(dx, dy) || 1;
+  dx /= d; dy /= d;
+  // A broad, gentle whorl around the crown keeps the coat brushed from the top centre.
+  const whorl = 0.4 * Math.exp(-(d * d) / (185 * 185));
+  const wc = Math.cos(whorl), ws = Math.sin(whorl);
+  let vx = dx * wc - dy * ws;
+  let vy = dx * ws + dy * wc;
+  vy += 0.16;
+  // Slow lock waves make the coat fall in soft groups instead of noise.
+  const wave = 0.22 * Math.sin(x * 0.017 + y * 0.012 + 1.1) + 0.14 * Math.sin(y * 0.022 - x * 0.011);
+  const cc = Math.cos(wave), sc = Math.sin(wave);
+  const rx = vx * cc - vy * sc;
+  const ry = vx * sc + vy * cc;
+  const length = Math.hypot(rx, ry) || 1;
+  return [rx / length, ry / length];
+}
+
+function quadPoint(p0, c, p2, t) {
+  const u = 1 - t;
+  return [
+    u * u * p0[0] + 2 * u * t * c[0] + t * t * p2[0],
+    u * u * p0[1] + 2 * u * t * c[1] + t * t * p2[1]
+  ];
+}
+
+function quadSubpath(p0, c, p2) {
+  return 'M' + furSeq([p0[0], p0[1]]) +
+    'q' + furSeq([c[0] - p0[0], c[1] - p0[1], p2[0] - p0[0], p2[1] - p0[1]]);
+}
+
+function segmentsPath(segments) {
+  const start = segments[0][0];
+  let d = 'M' + furSeq([start[0], start[1]]);
+  for (const [p0, c, p2] of segments) {
+    d += 'q' + furSeq([c[0] - p0[0], c[1] - p0[1], p2[0] - p0[0], p2[1] - p0[1]]);
+  }
+  return d;
+}
+
+function strandSegments(rootX, rootY, dx, dy, len, bend, crimp, split) {
+  const px = -dy, py = dx;
+  const tip = [rootX + dx * len + px * bend, rootY + dy * len + py * bend];
+  if (!split) {
+    const ctrl = [
+      rootX + dx * len * 0.5 + px * (bend * 0.42 + crimp),
+      rootY + dy * len * 0.5 + py * (bend * 0.42 + crimp)
+    ];
+    return [[[rootX, rootY], ctrl, tip]];
+  }
+  const midT = 0.54;
+  const mid = [
+    rootX + dx * len * midT + px * (bend * midT * 0.35 + crimp),
+    rootY + dy * len * midT + py * (bend * midT * 0.35 + crimp)
+  ];
+  const ctrl1 = [
+    rootX + dx * len * 0.26 + px * (bend * 0.06 - crimp * 0.85),
+    rootY + dy * len * 0.26 + py * (bend * 0.06 - crimp * 0.85)
+  ];
+  const ctrl2 = [
+    rootX + dx * len * 0.8 + px * (bend * 0.68 + crimp * 0.9),
+    rootY + dy * len * 0.8 + py * (bend * 0.68 + crimp * 0.9)
+  ];
+  return [[[rootX, rootY], ctrl1, mid], [mid, ctrl2, tip]];
+}
+
+function tipSubpath(segments, t0) {
+  const [p0, c, p2] = segments[segments.length - 1];
+  const start = quadPoint(p0, c, p2, t0);
+  const span = 1 - t0;
+  const derivX = 2 * (1 - t0) * (c[0] - p0[0]) + 2 * t0 * (p2[0] - c[0]);
+  const derivY = 2 * (1 - t0) * (c[1] - p0[1]) + 2 * t0 * (p2[1] - c[1]);
+  const ctrl = [start[0] + (span * derivX) / 2, start[1] + (span * derivY) / 2];
+  return quadSubpath(start, ctrl, p2);
+}
+
+function plushShop(widths, opacities) {
+  const groups = [];
+  for (const w of widths) {
+    for (const op of opacities) groups.push({ w, op, parts: [] });
+  }
+  return groups;
+}
+
+const FUR_TONES = ['light', 'mid', 'dark'];
+
+function plushToneShop(widths, opacities) {
+  const groups = [];
+  for (const w of widths) {
+    for (const op of opacities) {
+      for (const tone of FUR_TONES) groups.push({ w, op, tone, parts: [] });
+    }
+  }
+  return groups;
+}
+
+function finishShop(groups) {
+  return groups.map(group => ({
+    w: group.w,
+    op: group.op,
+    tone: group.tone,
+    d: group.parts.join('')
+  }));
+}
+
+const PLUSH_FUR_CACHE = new Map();
+
+function buildPlushFur(shape) {
+  const rnd = mulberry32(PLUSH_SEEDS[shape] * 13 + 7);
+  const edge = resampleOutline(outlinePoints(shape), 144);
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, perimeter = 0;
+  for (let i = 0; i < edge.length; i++) {
+    const p = edge[i];
+    const q = edge[(i + 1) % edge.length];
+    if (p[0] < minX) minX = p[0];
+    if (p[0] > maxX) maxX = p[0];
+    if (p[1] < minY) minY = p[1];
+    if (p[1] > maxY) maxY = p[1];
+    perimeter += Math.hypot(q[0] - p[0], q[1] - p[1]);
+  }
+
+  const fur = plushToneShop([0.5, 0.78, 1.15, 1.55], [0.4, 0.62]);
+  const tips = plushShop([0.42, 0.6, 0.85], [0.45, 0.68]);
+  const shadow = plushShop([1.0, 1.4], [0.22, 0.32]);
+  const glint = plushShop([0.42, 0.6], [0.45, 0.68]);
+  const undercoat = plushShop([1.5, 1.9], [0.16, 0.24]);
+  const halo = plushShop([0.48, 0.7, 0.98], [0.4, 0.62]);
+  const guard = plushShop([0.72, 0.95], [0.38, 0.54]);
+  const front = plushShop([0.46, 0.72], [0.4, 0.6]);
+
+  // Main coat: jittered grid so coverage is even and clump-free.
+  const spacing = 9.6;
+  let row = 0;
+  for (let gy = minY + spacing * 0.5; gy < maxY; gy += spacing, row++) {
+    const shift = (row & 1) * spacing * 0.5;
+    for (let gx = minX + spacing * 0.5 + shift; gx < maxX; gx += spacing) {
+      const cellX = gx + (rnd() - 0.5) * spacing * 0.94;
+      const cellY = gy + (rnd() - 0.5) * spacing * 0.94;
+      if (!insidePolygon(edge, cellX, cellY)) continue;
+      const edgeDist = distanceToOutline(edge, cellX, cellY);
+      if (edgeDist < 2.2) continue;
+      const roll = rnd();
+      const count = roll < 0.52 ? 2 : roll < 0.9 ? 1 : 0;
+      for (let k = 0; k < count; k++) {
+        const sx = cellX + (rnd() - 0.5) * 3.6;
+        const sy = cellY + (rnd() - 0.5) * 3.6;
+        const [fx, fy] = plushFlow(sx, sy);
+        const jitter = (rnd() - 0.5) * 0.42;
+        const cj = Math.cos(jitter), sj = Math.sin(jitter);
+        const dx = fx * cj - fy * sj;
+        const dy = fx * sj + fy * cj;
+        const light = clamp01(0.56 - (sx * 0.72 + sy * 0.7) / 520);
+        const wanted = 11 + Math.pow(rnd(), 1.45) * 24;
+        const len = Math.min(wanted, Math.max(8, edgeDist * (0.68 + rnd() * 0.48)));
+        const bend = (rnd() - 0.5) * len * 0.36;
+        const crimp = (rnd() - 0.5) * len * 0.17;
+        const split = rnd() < 0.4;
+        const segments = strandSegments(sx, sy, dx, dy, len, bend, crimp, split);
+
+        const widthPick = rnd();
+        const widthIndex = widthPick < 0.45 ? 0 : widthPick < 0.8 ? 1 : widthPick < 0.96 ? 2 : 3;
+        const opIndex = rnd() < 0.55 ? 0 : 1;
+        const tonePick = rnd();
+        const toneIndex = tonePick < 0.28 ? 2 : tonePick < 0.72 ? 1 : 0;
+        fur[((widthIndex * 2) + opIndex) * 3 + toneIndex].parts.push(segmentsPath(segments));
+
+        if (len > 9 && rnd() < 0.29 + 0.27 * light) {
+          const t0 = split ? 0.22 + rnd() * 0.13 : 0.55 + rnd() * 0.13;
+          const tipW = rnd() < 0.5 ? 0 : rnd() < 0.86 ? 1 : 2;
+          const tipOp = rnd() < 0.55 ? 0 : 1;
+          tips[tipW * 2 + tipOp].parts.push(tipSubpath(segments, t0));
+        }
+
+        if (rnd() < 0.025 + 0.24 * Math.pow(light, 1.6)) {
+          const glintSegs = strandSegments(
+            sx + (rnd() - 0.5) * 2, sy + (rnd() - 0.5) * 2, dx, dy,
+            len * (0.38 + rnd() * 0.3), bend * 0.5, crimp * 0.6, false
+          );
+          const glintW = rnd() < 0.55 ? 0 : 1;
+          const glintOp = rnd() < 0.55 ? 0 : 1;
+          glint[glintW * 2 + glintOp].parts.push(segmentsPath(glintSegs));
+        }
+
+        if (rnd() < 0.02 + 0.15 * Math.pow(1 - light, 1.3)) {
+          const shadowSegs = strandSegments(
+            sx, sy, dx, dy, len * (0.75 + rnd() * 0.35), bend * 0.85, crimp, split
+          );
+          const shadowW = rnd() < 0.55 ? 0 : 1;
+          const shadowOp = rnd() < 0.55 ? 0 : 1;
+          shadow[shadowW * 2 + shadowOp].parts.push(segmentsPath(shadowSegs));
+        }
       }
-    } else {
-      const len = (rMin + rnd() * (rMax - rMin)) * 2.2;
-      const ang = rnd() * TAU;
-      const dx = Math.cos(ang);
-      const dy = Math.sin(ang);
-      const px = -dy;
-      const py = dx;
-      const wob = (rnd() - 0.5) * rMax * 1.2;
-      d = 'M ' + fmt(cx) + ' ' + fmt(cy) +
-        ' Q ' + fmt(cx + dx * len * 0.3 + px * wob) + ' ' + fmt(cy + dy * len * 0.3 + py * wob) + ' ' +
-        fmt(cx + dx * len * 0.55) + ' ' + fmt(cy + dy * len * 0.55) +
-        ' Q ' + fmt(cx + dx * len * 0.8 - px * wob * 0.8) + ' ' + fmt(cy + dy * len * 0.8 - py * wob * 0.8) + ' ' +
-        fmt(cx + dx * len) + ' ' + fmt(cy + dy * len);
     }
-    const pick = rnd();
-    const tone = pick < 0.2 ? 0 : pick < 0.45 ? 1 : pick < 0.7 ? 2 : pick < 0.82 ? 3 : pick < 0.92 ? 4 : 5;
-    tones[tone].push({
-      d,
-      w: widthMin + rnd() * (widthMax - widthMin),
-      op: opMin + rnd() * (opMax - opMin)
-    });
   }
-  return { size, tones };
+
+  // Dark undercoat: coarser, wider, short fibres that show between the strands.
+  const underSpacing = 17;
+  let underRow = 0;
+  for (let gy = minY + underSpacing * 0.5; gy < maxY; gy += underSpacing, underRow++) {
+    const shift = (underRow & 1) * underSpacing * 0.5;
+    for (let gx = minX + underSpacing * 0.5 + shift; gx < maxX; gx += underSpacing) {
+      const sx = gx + (rnd() - 0.5) * underSpacing * 0.9;
+      const sy = gy + (rnd() - 0.5) * underSpacing * 0.9;
+      if (!insidePolygon(edge, sx, sy)) continue;
+      if (rnd() > 0.45) continue;
+      const edgeDist = distanceToOutline(edge, sx, sy);
+      if (edgeDist < 2) continue;
+      const [fx, fy] = plushFlow(sx, sy);
+      const jitter = (rnd() - 0.5) * 0.44;
+      const cj = Math.cos(jitter), sj = Math.sin(jitter);
+      const dx = fx * cj - fy * sj;
+      const dy = fx * sj + fy * cj;
+      const len = Math.min(12 + rnd() * 10, Math.max(7, edgeDist * (0.7 + rnd() * 0.45)));
+      const bend = (rnd() - 0.5) * len * 0.42;
+      const segs = strandSegments(sx, sy, dx, dy, len, bend, (rnd() - 0.5) * len * 0.2, rnd() < 0.4);
+      const wIndex = rnd() < 0.55 ? 0 : 1;
+      const opIndex = rnd() < 0.55 ? 0 : 1;
+      undercoat[wIndex * 2 + opIndex].parts.push(segmentsPath(segs));
+    }
+  }
+
+  // Felted halo: dense short fuzz leaving the silhouette, plus sparse guard hairs.
+  const haloCount = Math.round(perimeter / 1.65);
+  const haloPoints = resampleOutline(edge, haloCount);
+  for (let i = 0; i < haloPoints.length; i++) {
+    const p = haloPoints[i];
+    const prev = haloPoints[(i + haloPoints.length - 1) % haloPoints.length];
+    const next = haloPoints[(i + 1) % haloPoints.length];
+    let tx = next[0] - prev[0];
+    let ty = next[1] - prev[1];
+    const tl = Math.hypot(tx, ty) || 1;
+    tx /= tl; ty /= tl;
+    const nx = ty, ny = -tx;
+    const [fx, fy] = plushFlow(p[0], p[1]);
+    const baseDx = nx * 0.82 + fx * 0.18;
+    const baseDy = ny * 0.82 + fy * 0.18;
+    const topness = clamp01((-p[1] - 20) / 220);
+    const fibers = rnd() < 0.84 ? 2 : 1;
+    for (let k = 0; k < fibers; k++) {
+      const lean = (rnd() - 0.5) * 1;
+      const cl = Math.cos(lean), sl = Math.sin(lean);
+      const ux0 = baseDx * cl - baseDy * sl;
+      const uy0 = baseDx * sl + baseDy * cl;
+      const norm = Math.hypot(ux0, uy0) || 1;
+      const ux = ux0 / norm, uy = uy0 / norm;
+      const len = (2.6 + Math.pow(rnd(), 1.35) * 6.8) * (0.95 + 0.4 * topness);
+      const bend = (rnd() - 0.5) * len * 0.9;
+      const inset = 1.2 + rnd() * 1.6;
+      const p0 = [p[0] - nx * inset, p[1] - ny * inset];
+      const p2 = [p0[0] + ux * len - uy * bend, p0[1] + uy * len + ux * bend];
+      const c = [
+        p0[0] + ux * len * 0.55 - uy * bend * 0.7,
+        p0[1] + uy * len * 0.55 + ux * bend * 0.7
+      ];
+      const wPick = rnd();
+      const wIndex = wPick < 0.5 ? 0 : wPick < 0.85 ? 1 : 2;
+      const opIndex = rnd() < 0.55 ? 0 : 1;
+      halo[wIndex * 2 + opIndex].parts.push(quadSubpath(p0, c, p2));
+    }
+    if (rnd() < 0.26) {
+      const lean = (rnd() - 0.5) * 1.15;
+      const cl = Math.cos(lean), sl = Math.sin(lean);
+      const ux0 = baseDx * cl - baseDy * sl;
+      const uy0 = baseDx * sl + baseDy * cl;
+      const norm = Math.hypot(ux0, uy0) || 1;
+      const ux = ux0 / norm, uy = uy0 / norm;
+      const len = (5 + rnd() * 4.5) * (0.9 + 0.32 * topness);
+      const bend = (rnd() - 0.5) * len * 1;
+      const inset = 2 + rnd() * 1.8;
+      const p0 = [p[0] - nx * inset, p[1] - ny * inset];
+      const p2 = [p0[0] + ux * len - uy * bend, p0[1] + uy * len + ux * bend];
+      const c = [
+        p0[0] + ux * len * 0.5 - uy * bend * 0.75,
+        p0[1] + uy * len * 0.5 + ux * bend * 0.65
+      ];
+      const wIndex = rnd() < 0.55 ? 0 : 1;
+      const opIndex = rnd() < 0.6 ? 0 : 1;
+      guard[wIndex * 2 + opIndex].parts.push(quadSubpath(p0, c, p2));
+    }
+  }
+
+  // A light fringe over the silhouette edge, so the clip line never reads hard.
+  for (let i = 0; i < haloPoints.length; i += 2) {
+    const p = haloPoints[i];
+    const prev = haloPoints[(i + haloPoints.length - 1) % haloPoints.length];
+    const next = haloPoints[(i + 1) % haloPoints.length];
+    let tx = next[0] - prev[0];
+    let ty = next[1] - prev[1];
+    const tl = Math.hypot(tx, ty) || 1;
+    tx /= tl; ty /= tl;
+    const nx = ty, ny = -tx;
+    const [fx, fy] = plushFlow(p[0], p[1]);
+    let dx = nx * 0.78 + fx * 0.22;
+    let dy = ny * 0.78 + fy * 0.22;
+    const lean = (rnd() - 0.5) * 1.1;
+    const cl = Math.cos(lean), sl = Math.sin(lean);
+    const ux0 = dx * cl - dy * sl;
+    const uy0 = dx * sl + dy * cl;
+    const norm = Math.hypot(ux0, uy0) || 1;
+    const ux = ux0 / norm, uy = uy0 / norm;
+    const len = 1.4 + rnd() * 2.8;
+    const bend = (rnd() - 0.5) * len * 0.9;
+    const p0 = [p[0] - nx * 0.3 - tx * (rnd() - 0.5) * 2, p[1] - ny * 0.3 - ty * (rnd() - 0.5) * 2];
+    const p2 = [p0[0] + ux * len - uy * bend, p0[1] + uy * len + ux * bend];
+    const c = [
+      p0[0] + ux * len * 0.55 - uy * bend * 0.7,
+      p0[1] + uy * len * 0.55 + ux * bend * 0.7
+    ];
+    const wIndex = rnd() < 0.6 ? 0 : 1;
+    const opIndex = rnd() < 0.55 ? 0 : 1;
+    front[wIndex * 2 + opIndex].parts.push(quadSubpath(p0, c, p2));
+  }
+
+  return {
+    fur: finishShop(fur),
+    tips: finishShop(tips),
+    shadow: finishShop(shadow),
+    glint: finishShop(glint),
+    undercoat: finishShop(undercoat),
+    halo: finishShop(halo),
+    guard: finishShop(guard),
+    front: finishShop(front)
+  };
 }
 
-const CURL_FINE = buildCurlTile(331, 68, 86, 1.4, 3.4, 1, 1.8, 0.25, 0.47);
-const CURL_MEDIUM = buildCurlTile(337, 120, 30, 3.2, 5.6, 1.4, 2.3, 0.19, 0.36);
-const CURL_MACRO = buildCurlTile(347, 220, 8, 8, 14, 2.8, 4.2, 0.12, 0.22);
-
-function curlPattern(id, tile, colors, rotate) {
-  let groups = '';
-  for (let i = 0; i < tile.tones.length; i++) {
-    const rows = tile.tones[i];
-    if (!rows.length) continue;
-    let paths = '';
-    for (const row of rows) {
-      paths += '<path d="' + row.d + '" stroke-width="' + fmt(row.w) + '" opacity="' + fmt(row.op) + '"/>';
-    }
-    groups += '<g stroke="' + colors[i] + '">' + paths + '</g>';
+function plushFur(shape) {
+  let fur = PLUSH_FUR_CACHE.get(shape);
+  if (!fur) {
+    fur = buildPlushFur(shape);
+    PLUSH_FUR_CACHE.set(shape, fur);
   }
-  return '<pattern id="' + id + '" width="' + tile.size + '" height="' + tile.size +
-    '" patternUnits="userSpaceOnUse" patternTransform="rotate(' + rotate + ')"><g fill="none" stroke-linecap="round">' +
-    groups + '</g></pattern>';
-}
-
-const curlDefsCache = new Map();
-function plushCurlDefs(colors) {
-  const key = colors.join('|');
-  let defs = curlDefsCache.get(key);
-  if (!defs) {
-    defs = curlPattern('plushCurlsFine', CURL_FINE, colors, -14) +
-      curlPattern('plushCurlsMedium', CURL_MEDIUM, colors, 19) +
-      curlPattern('plushCurlsMacro', CURL_MACRO, colors, -31);
-    if (curlDefsCache.size >= 24) curlDefsCache.clear();
-    curlDefsCache.set(key, defs);
-  }
-  return defs;
+  return fur;
 }
 
 function buildGrainPattern(id, size, count, strokeCount, maxOpacity) {
@@ -813,6 +1039,91 @@ function buildSoftGrain(id, size, seed) {
 }
 
 const SOFT_GRAIN = buildSoftGrain('softGrain', 118, 0x50F7);
+
+// Felted wool grain: tiny bright and dark specks plus short matted fibres.
+function buildPlushGrainPattern(id, size, specks, fibers, seed, rotate) {
+  const rnd = mulberry32(seed);
+  let body = '';
+  for (let i = 0; i < specks; i++) {
+    const x = 1 + rnd() * (size - 2);
+    const y = 1 + rnd() * (size - 2);
+    const white = rnd() < 0.55;
+    const r = 0.35 + Math.pow(rnd(), 2) * 0.95;
+    const op = white ? 0.05 + rnd() * 0.09 : 0.03 + rnd() * 0.07;
+    body += '<circle cx="' + fmt(x) + '" cy="' + fmt(y) + '" r="' + fmt(r) + '" fill="' +
+      (white ? '#FFFFFF' : '#000000') + '" opacity="' + fmt(op) + '"/>';
+  }
+  for (let i = 0; i < fibers; i++) {
+    const x = 1 + rnd() * (size - 2);
+    const y = 1 + rnd() * (size - 2);
+    const angle = rnd() * Math.PI;
+    const len = 1.2 + rnd() * 2.6;
+    const white = rnd() < 0.5;
+    body += '<path d="M' + compactNumber(x) + ' ' + compactNumber(y) + 'l' +
+      compactNumber(Math.cos(angle) * len) + ' ' + compactNumber(Math.sin(angle) * len) +
+      '" stroke="' + (white ? '#FFFFFF' : '#000000') + '" stroke-width="0.55" stroke-linecap="round" fill="none" opacity="' +
+      fmt(white ? 0.08 + rnd() * 0.1 : 0.04 + rnd() * 0.06) + '"/>';
+  }
+  return '<pattern id="' + id + '" width="' + size + '" height="' + size +
+    '" patternUnits="userSpaceOnUse" patternTransform="rotate(' + rotate + ')">' + body + '</pattern>';
+}
+
+const PLUSH_GRAIN = buildPlushGrainPattern('plushGrain', 116, 120, 26, 0x91A3, -9);
+
+// Matted felt nap: short curled tufts lying in every direction, breaking the
+// brushed flow just enough to read like needle-felted wool up close.
+function buildPlushFeltPattern(id, size, tufts, seed, rotate) {
+  const rnd = mulberry32(seed);
+  let body = '';
+  for (let i = 0; i < tufts; i++) {
+    const x = 4 + rnd() * (size - 8);
+    const y = 4 + rnd() * (size - 8);
+    const angle = rnd() * TAU;
+    const len = 3 + rnd() * 5;
+    const bow = (rnd() - 0.5) * len * 1.1;
+    const dx = Math.cos(angle), dy = Math.sin(angle);
+    const px = -dy, py = dx;
+    const x1 = x + dx * len * 0.5 + px * bow;
+    const y1 = y + dy * len * 0.5 + py * bow;
+    const x2 = x + dx * len + px * bow * 0.4;
+    const y2 = y + dy * len + py * bow * 0.4;
+    const white = rnd() < 0.52;
+    body += '<path d="M' + furSeq([x, y]) + 'q' + furSeq([x1 - x, y1 - y, x2 - x1, y2 - y1]) +
+      '" fill="none" stroke="' + (white ? '#FFFFFF' : '#000000') + '" stroke-width="' +
+      fmt(0.45 + rnd() * 0.55) + '" stroke-linecap="round" opacity="' +
+      fmt(white ? 0.055 + rnd() * 0.085 : 0.04 + rnd() * 0.066) + '"/>';
+  }
+  for (let i = 0; i < Math.round(tufts * 0.8); i++) {
+    const x = 2 + rnd() * (size - 4);
+    const y = 2 + rnd() * (size - 4);
+    const white = rnd() < 0.5;
+    body += '<circle cx="' + fmt(x) + '" cy="' + fmt(y) + '" r="' + fmt(0.3 + Math.pow(rnd(), 2) * 0.6) +
+      '" fill="' + (white ? '#FFFFFF' : '#000000') + '" opacity="' +
+      fmt(white ? 0.05 + rnd() * 0.07 : 0.03 + rnd() * 0.05) + '"/>';
+  }
+  return '<pattern id="' + id + '" width="' + size + '" height="' + size +
+    '" patternUnits="userSpaceOnUse" patternTransform="rotate(' + rotate + ')">' + body + '</pattern>';
+}
+
+const PLUSH_FELT = buildPlushFeltPattern('plushFelt', 138, 70, 0x4D2B, -13);
+
+function buildPlushPadGrain(id, size, specks, seed, rotate) {
+  const rnd = mulberry32(seed);
+  let body = '';
+  for (let i = 0; i < specks; i++) {
+    const x = 1 + rnd() * (size - 2);
+    const y = 1 + rnd() * (size - 2);
+    const white = rnd() < 0.55;
+    const r = 0.22 + Math.pow(rnd(), 2) * 0.5;
+    const op = white ? 0.05 + rnd() * 0.08 : 0.03 + rnd() * 0.055;
+    body += '<circle cx="' + fmt(x) + '" cy="' + fmt(y) + '" r="' + fmt(r) + '" fill="' +
+      (white ? '#FFFFFF' : '#000000') + '" opacity="' + fmt(op) + '"/>';
+  }
+  return '<pattern id="' + id + '" width="' + size + '" height="' + size +
+    '" patternUnits="userSpaceOnUse" patternTransform="rotate(' + rotate + ')">' + body + '</pattern>';
+}
+
+const PLUSH_PAD_GRAIN = buildPlushPadGrain('plushGrainPad', 38, 42, 0x7C21, 13);
 
 const SPIRAL = (() => {
   const points = [];
@@ -878,17 +1189,75 @@ function eyeSocket(cx, cy, rx, ry, f) {
   return eyeMarkup(cx, cy + 5, rx + 11, ry + 11, 'fill="' + f.socket + '" opacity="0.45"', f.face);
 }
 
+// Soft felt pad used by the plush face: fuzzy rim, drop shadow, inner shade,
+// wool grain and a soft top-left highlight. No hard outline, no dotted ring.
+function padTag(style, cx, cy, rx, ry, attrs) {
+  if (style === 'pixel') {
+    const radius = Math.min(rx, ry) * 0.4;
+    return '<rect x="' + fmt(cx - rx) + '" y="' + fmt(cy - ry) + '" width="' + fmt(rx * 2) +
+      '" height="' + fmt(ry * 2) + '" rx="' + fmt(radius) + '" ' + attrs + '/>';
+  }
+  if (style === 'bean') {
+    const radius = Math.min(rx, ry);
+    return '<rect x="' + fmt(cx - rx) + '" y="' + fmt(cy - ry) + '" width="' + fmt(rx * 2) +
+      '" height="' + fmt(ry * 2) + '" rx="' + fmt(radius) + '" ' + attrs + '/>';
+  }
+  return '<ellipse cx="' + fmt(cx) + '" cy="' + fmt(cy) + '" rx="' + fmt(rx) + '" ry="' + fmt(ry) + '" ' + attrs + '/>';
+}
+
+function feltPad(style, cx, cy, rx, ry, f, opts = {}) {
+  const expand = opts.fuzz ?? 1.8;
+  const shadowDy = opts.shadowDy ?? 8;
+  const shadow = opts.shadow === false ? '' :
+    padTag(style, cx, cy + shadowDy, rx + 2, ry + 2,
+      'fill="' + f.shadow + '" opacity="0.4" filter="url(#plushPadShadow)"');
+  const fuzz = padTag(style, cx, cy, rx + expand, ry + expand,
+    'fill="' + f.fill + '" stroke="' + f.fill + '" stroke-width="' + fmt(expand * 2.4) +
+    '" opacity="0.48" filter="url(#plushPadFuzz)"');
+  const base = padTag(style, cx, cy, rx, ry,
+    'fill="' + f.fill + '" stroke="' + f.stroke + '" stroke-width="1.2" stroke-opacity="0.45"');
+  const shade = padTag(style, cx, cy, rx, ry, 'fill="url(#plushPadShade)"');
+  const grain = padTag(style, cx, cy, rx, ry, 'fill="url(#plushGrainPad)" opacity="0.7"');
+  const hl = '<ellipse cx="' + fmt(cx - rx * 0.26) + '" cy="' + fmt(cy - ry * 0.32) +
+    '" rx="' + fmt(rx * 0.52) + '" ry="' + fmt(ry * 0.32) + '" fill="#FFFFFF" opacity="0.16"/>';
+  return '<g>' + shadow + fuzz + base + shade + grain + hl + '</g>';
+}
+
+function feltPathPad(d, f, tx, ty, scale) {
+  return '<g transform="translate(' + fmt(tx) + ' ' + fmt(ty) + ') scale(' + fmt(scale) + ')">' +
+    '<path d="' + d + '" transform="translate(0 5)" fill="' + f.shadow + '" opacity="0.4" filter="url(#plushPadShadow)"/>' +
+    '<path d="' + d + '" fill="' + f.fill + '" stroke="' + f.fill + '" stroke-width="6" stroke-linejoin="round" opacity="0.48" filter="url(#plushPadFuzz)"/>' +
+    '<path d="' + d + '" fill="' + f.fill + '" stroke="' + f.stroke + '" stroke-width="1.6" stroke-opacity="0.45"/>' +
+    '<path d="' + d + '" fill="url(#plushPadShade)"/>' +
+    '<path d="' + d + '" fill="url(#plushGrainPad)" opacity="0.7"/>' +
+    '<ellipse cx="-5" cy="-12" rx="8" ry="5" fill="#FFFFFF" opacity="0.16"/>' +
+    '</g>';
+}
+
+// Felted thread: a soft halo stroke under a rounded core, used for stitched
+// mouths, closed eyes and eyebrows so they never look like hard vectors.
+function threadPath(d, f, width = 13) {
+  if (!f.felt) return '<path d="' + d + '" ' + strokeAttrs(f, width) + '/>';
+  const core = Math.max(7.5, width - 2.5);
+  return '<path d="' + d + '" fill="none" stroke="' + f.stroke + '" stroke-width="' + fmt(core + 5) +
+    '" stroke-linecap="round" stroke-linejoin="round" opacity="0.2"/>' +
+    '<path d="' + d + '" fill="none" stroke="' + f.stroke + '" stroke-width="' + fmt(core) +
+    '" stroke-linecap="round" stroke-linejoin="round"/>';
+}
+
 function browMarkup(f, dy = 0) {
   if (f.face !== 'cheeky') return '';
   const base = EYE_Y + dy - 81;
-  return '<path d="M -112 ' + fmt(base + 6) + ' Q -80 ' + fmt(base - 12) + ' -46 ' + fmt(base - 2) +
-    '" ' + strokeAttrs(f, 9) + '/>' +
-    '<path d="M 46 ' + fmt(base - 4) + ' Q 80 ' + fmt(base - 19) + ' 112 ' + fmt(base + 8) +
-    '" ' + strokeAttrs(f, 9) + '/>';
+  return threadPath('M -112 ' + fmt(base + 6) + ' Q -80 ' + fmt(base - 12) + ' -46 ' + fmt(base - 2), f, 9) +
+    threadPath('M 46 ' + fmt(base - 4) + ' Q 80 ' + fmt(base - 19) + ' 112 ' + fmt(base + 8), f, 9);
 }
 
 function cheekBlush(f) {
   if (!f.blush) return '';
+  if (f.felt) {
+    return '<ellipse cx="-118" cy="45" rx="36" ry="20" fill="url(#plushBlush)"/>' +
+      '<ellipse cx="118" cy="45" rx="36" ry="20" fill="url(#plushBlush)"/>';
+  }
   return '<ellipse cx="-120" cy="46" rx="30" ry="16" fill="#FF6B9A" opacity="0.3"/>' +
     '<ellipse cx="120" cy="46" rx="30" ry="16" fill="#FF6B9A" opacity="0.3"/>';
 }
@@ -908,31 +1277,26 @@ function eyesOpen(dx, dy, rx, ry, f) {
     const cxR = DOT_X + dx * 0.6 + shift.x;
     const cy = DOTS_Y + dy * 0.6 + shift.y * 0.7;
     const squash = Math.max(0.22, Math.min(1, ry / 48));
-    const draw = cx => eyeSocket(cx, cy, DOT_R, DOT_R * squash, f) +
-      eyeMarkup(cx, cy, DOT_R, DOT_R * squash, 'fill="' + f.fill + '"', style);
+    const draw = cx => f.felt
+      ? feltPad('dots', cx, cy, DOT_R * 1.04, DOT_R * squash * 1.04, f, { shadowDy: 5, fuzz: 1.3 })
+      : eyeSocket(cx, cy, DOT_R, DOT_R * squash, f) +
+        eyeMarkup(cx, cy, DOT_R, DOT_R * squash, 'fill="' + f.fill + '"', style);
     return draw(cxL) + draw(cxR);
   }
   if (style === 'bean') { rx = 31 * (rx / 32); ry = 66 * (ry / 48); }
   else if (style === 'round') { rx *= 1.18; ry *= 0.9; }
   else if (style === 'cheeky') { rx *= 1.06; ry *= 0.94; }
+  if (f.felt) {
+    if (style === 'bean') { rx *= 1.06; ry *= 1.06; }
+    else { rx *= 1.12; ry *= 1.1; }
+  }
   const lx = EYE_L + dx + shift.x;
   const rxx = EYE_R + dx + shift.x;
   const cy = EYE_Y + dy + shift.y;
   const eye = cx => {
-    let out = eyeSocket(cx, cy, rx, ry, f) +
+    if (f.felt) return feltPad(style, cx, cy, rx, ry, f);
+    return eyeSocket(cx, cy, rx, ry, f) +
       eyeMarkup(cx, cy, rx, ry, 'fill="' + f.fill + '"', style);
-    if (f.yarn) {
-      // Felted yarn disc: ragged loops around the edge and two stitched curls inside.
-      out += eyeMarkup(cx, cy, rx + 3.5, ry + 3.5,
-        'fill="none" stroke="' + f.fill + '" stroke-width="3.4" stroke-dasharray="1.5 5.5" stroke-linecap="round" opacity="0.9"', style) +
-        '<path d="M ' + fmt(cx - rx * 0.56) + ' ' + fmt(cy - ry * 0.14) + ' Q ' + fmt(cx - rx * 0.14) + ' ' +
-        fmt(cy - ry * 0.52) + ' ' + fmt(cx + rx * 0.5) + ' ' + fmt(cy - ry * 0.18) +
-        '" fill="none" stroke="' + f.yarnStitch + '" stroke-width="2.8" stroke-linecap="round" opacity="0.85"/>' +
-        '<path d="M ' + fmt(cx - rx * 0.48) + ' ' + fmt(cy + ry * 0.3) + ' Q ' + fmt(cx) + ' ' +
-        fmt(cy + ry * 0.02) + ' ' + fmt(cx + rx * 0.48) + ' ' + fmt(cy + ry * 0.28) +
-        '" fill="none" stroke="' + f.yarnStitch + '" stroke-width="2.4" stroke-linecap="round" opacity="0.62"/>';
-    }
-    return out;
   };
   return eye(lx) + eye(rxx) + browMarkup(f, dy + shift.y);
 }
@@ -949,10 +1313,10 @@ function eyesClosed(dy, f) {
   const c = eyePairCenters(f);
   const y = c.y + dy;
   const w = c.width;
-  return '<path d="M ' + fmt(c.left - w) + ' ' + fmt(y) + ' Q ' + fmt(c.left) + ' ' + fmt(y + 22) + ' ' +
-    fmt(c.left + w) + ' ' + fmt(y) + '" ' + strokeAttrs(f) + '/>' +
-    '<path d="M ' + fmt(c.right - w) + ' ' + fmt(y) + ' Q ' + fmt(c.right) + ' ' + fmt(y + 22) + ' ' +
-    fmt(c.right + w) + ' ' + fmt(y) + '" ' + strokeAttrs(f) + '/>' +
+  return threadPath('M ' + fmt(c.left - w) + ' ' + fmt(y) + ' Q ' + fmt(c.left) + ' ' + fmt(y + 22) + ' ' +
+    fmt(c.left + w) + ' ' + fmt(y), f) +
+    threadPath('M ' + fmt(c.right - w) + ' ' + fmt(y) + ' Q ' + fmt(c.right) + ' ' + fmt(y + 22) + ' ' +
+    fmt(c.right + w) + ' ' + fmt(y), f) +
     browMarkup(f, dy + c.y - (f.face === 'dots' ? DOTS_Y : EYE_Y));
 }
 
@@ -960,19 +1324,23 @@ function eyesHappy(dy, f) {
   const c = eyePairCenters(f);
   const y = c.y + dy;
   const w = c.width;
-  return '<path d="M ' + fmt(c.left - w) + ' ' + fmt(y) + ' Q ' + fmt(c.left) + ' ' + fmt(y - 32) + ' ' +
-    fmt(c.left + w) + ' ' + fmt(y) + '" ' + strokeAttrs(f) + '/>' +
-    '<path d="M ' + fmt(c.right - w) + ' ' + fmt(y) + ' Q ' + fmt(c.right) + ' ' + fmt(y - 32) + ' ' +
-    fmt(c.right + w) + ' ' + fmt(y) + '" ' + strokeAttrs(f) + '/>' +
+  return threadPath('M ' + fmt(c.left - w) + ' ' + fmt(y) + ' Q ' + fmt(c.left) + ' ' + fmt(y - 32) + ' ' +
+    fmt(c.left + w) + ' ' + fmt(y), f) +
+    threadPath('M ' + fmt(c.right - w) + ' ' + fmt(y) + ' Q ' + fmt(c.right) + ' ' + fmt(y - 32) + ' ' +
+    fmt(c.right + w) + ' ' + fmt(y), f) +
     browMarkup(f, dy + c.y - (f.face === 'dots' ? DOTS_Y : EYE_Y));
 }
 
 function smile(dy, width, depth, f) {
-  return '<path d="M ' + fmt(-width) + ' ' + fmt(MOUTH_Y + dy) + ' Q 0 ' + fmt(MOUTH_Y + dy + depth) +
-    ' ' + fmt(width) + ' ' + fmt(MOUTH_Y + dy) + '" ' + strokeAttrs(f) + '/>';
+  return threadPath('M ' + fmt(-width) + ' ' + fmt(MOUTH_Y + dy) + ' Q 0 ' + fmt(MOUTH_Y + dy + depth) +
+    ' ' + fmt(width) + ' ' + fmt(MOUTH_Y + dy), f);
 }
 
 function openMouth(dy, width, depth, f) {
+  if (f.felt) {
+    return feltPad('classic', 0, MOUTH_Y - 22 + dy + depth * 0.44, width * 0.9, Math.max(10, depth * 0.42), f,
+      { shadowDy: 4.5, fuzz: 1.2 });
+  }
   return '<path d="M ' + fmt(-width) + ' ' + fmt(MOUTH_Y - 22 + dy) + ' Q 0 ' + fmt(MOUTH_Y - 22 + dy + depth) +
     ' ' + fmt(width) + ' ' + fmt(MOUTH_Y - 22 + dy) + ' Z" fill="' + f.fill + '"/>';
 }
@@ -1248,6 +1616,20 @@ function softColors(base) {
   };
 }
 
+function plushColors(base) {
+  return {
+    light: lighten(base, 0.2),
+    mid: lighten(base, 0.08),
+    deep: darken(base, 0.3),
+    deeper: darken(base, 0.46),
+    shade: darken(base, 0.58),
+    rim: lighten(base, 0.36),
+    tip: lighten(base, 0.54),
+    glint: lighten(base, 0.78),
+    halo: lighten(base, 0.18)
+  };
+}
+
 function paletteFor(texture, base, bg) {
   const params = TEXTURE_PARAMS[texture];
   if (texture === 'soft') {
@@ -1261,6 +1643,19 @@ function paletteFor(texture, base, bg) {
       cRim: soft.rim,
       accent: bg.dark ? lighten(base, 0.78) : darken(base, 0.3),
       soft
+    };
+  }
+  if (texture === 'plush') {
+    const plush = plushColors(base);
+    return {
+      params,
+      cLight: plush.light,
+      cMid: plush.mid,
+      cDeep: plush.deep,
+      cDeeper: plush.deeper,
+      cRim: plush.rim,
+      accent: bg.dark ? lighten(base, 0.78) : darken(base, 0.3),
+      plush
     };
   }
   return {
@@ -1278,26 +1673,26 @@ function faceStylesFor(texture, base, settings, faceStyle) {
   const autoHex = autoFaceHex(texture, base);
   const customEye = normalizeHex(settings.eyeColor);
   const customMouth = normalizeHex(settings.mouthColor);
-  const styleFor = (hex, custom, isEye) => {
+  const felt = texture === 'plush';
+  const styleFor = (hex, custom) => {
     // Glossy and clay bodies keep the soft white gradient when the colour is automatic.
     if (!custom && (texture === 'gloss' || texture === 'clay')) {
       return { fill: 'url(#eyeFill)', stroke: '#FFFFFF', socket: null, face: faceStyle, blush: faceStyle === 'cheeky' };
     }
-    const darkInk = luminance(hex) < 0.55;
     return {
       fill: hex,
       stroke: hex,
-      socket: texture === 'plush' ? darken(base, 0.55) : null,
-      yarn: isEye && texture === 'plush',
-      yarnStitch: darkInk ? lighten(hex, 0.28) : darken(hex, 0.24),
+      socket: null,
+      felt,
+      shadow: felt ? darken(base, 0.62) : null,
       soft: texture === 'soft',
       face: faceStyle,
       blush: faceStyle === 'cheeky'
     };
   };
   return {
-    fEye: styleFor(customEye ?? autoHex, Boolean(customEye), true),
-    fMouth: styleFor(customMouth ?? autoHex, Boolean(customMouth), false)
+    fEye: styleFor(customEye ?? autoHex, Boolean(customEye)),
+    fMouth: styleFor(customMouth ?? autoHex, Boolean(customMouth))
   };
 }
 
@@ -1359,6 +1754,7 @@ function dotsCenterDot(f, opts = {}) {
   const cy = DOTS_Y + (opts.dy ?? 0) + shift.y;
   const rx = opts.rx ?? DOT_R;
   const ry = opts.ry ?? DOT_R;
+  if (f.felt) return feltPad('dots', cx, cy, rx, ry, f, { shadowDy: 4.5, fuzz: 1.2 });
   return eyeMarkup(cx, cy, rx, ry, 'fill="' + f.fill + '"', 'dots');
 }
 
@@ -1371,6 +1767,11 @@ function faceCore(state, reaction, p, t, f, fm) {
     const shift = gazeShift(f, 0.8);
     const xs = dots ? [-DOT_X, DOT_X] : [EYE_L, EYE_R];
     const y = dots ? DOTS_Y : EYE_Y + 2;
+    if (f.felt) {
+      return feltPathPad(HEART, f, xs[0] + shift.x, y + shift.y, s) +
+        feltPathPad(HEART, f, xs[1] + shift.x, y + shift.y, s) +
+        smile(0, 28, 30, fm);
+    }
     return '<g transform="translate(' + fmt(xs[0] + shift.x) + ' ' + fmt(y + shift.y) + ') scale(' + fmt(s) + ')"><path d="' + HEART + '" fill="' + f.fill + '"/></g>' +
       '<g transform="translate(' + fmt(xs[1] + shift.x) + ' ' + fmt(y + shift.y) + ') scale(' + fmt(s) + ')"><path d="' + HEART + '" fill="' + f.fill + '"/></g>' +
       smile(0, 28, 30, fm);
@@ -1379,26 +1780,45 @@ function faceCore(state, reaction, p, t, f, fm) {
   if (reaction === 'wow') {
     if (dots) {
       const shift = gazeShift(f, 0.6);
+      if (f.felt) {
+        return feltPad('dots', -DOT_X + shift.x, DOTS_Y - 6 + shift.y, DOT_R * 1.18, DOT_R * 1.18, f) +
+          feltPad('dots', DOT_X + shift.x, DOTS_Y - 6 + shift.y, DOT_R * 1.18, DOT_R * 1.18, f) +
+          feltPad('classic', 0, MOUTH_Y, 20, 27, fm, { shadowDy: 4.5, fuzz: 1.2 });
+      }
       return eyeMarkup(-DOT_X + shift.x, DOTS_Y - 6 + shift.y, DOT_R * 1.16, DOT_R * 1.16, 'fill="' + f.fill + '"', 'dots') +
         eyeMarkup(DOT_X + shift.x, DOTS_Y - 6 + shift.y, DOT_R * 1.16, DOT_R * 1.16, 'fill="' + f.fill + '"', 'dots') +
         '<ellipse cx="0" cy="' + MOUTH_Y + '" rx="20" ry="27" fill="' + fm.fill + '"/>';
     }
-    return eyesOpen(0, -6, 40, 47, f) +
-      '<ellipse cx="0" cy="' + MOUTH_Y + '" rx="20" ry="27" fill="' + fm.fill + '"/>';
+    return eyesOpen(0, -6, 40, 47, f) + (fm.felt
+      ? feltPad('classic', 0, MOUTH_Y, 20, 27, fm, { shadowDy: 4.5, fuzz: 1.2 })
+      : '<ellipse cx="0" cy="' + MOUTH_Y + '" rx="20" ry="27" fill="' + fm.fill + '"/>');
   }
   if (reaction === 'party') return eyesHappy(4, f) + openMouth(0, 40, 56, fm);
   if (reaction === 'dizzy') {
     const spinA = (t * 300 + p * 900) % 360;
     const spinB = 360 - ((t * 300 + p * 900) % 360);
-    const spiral = '<path d="' + SPIRAL + '" fill="none" stroke="' + f.stroke + '" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>';
     const exL = dots ? -DOT_X : EYE_L;
     const exR = dots ? DOT_X : EYE_R;
     const ey = dots ? DOTS_Y - 4 : EYE_Y;
+    const wavy = 'M -24 ' + MOUTH_Y + ' Q -12 ' + (MOUTH_Y - 12) + ' 0 ' + MOUTH_Y +
+      ' Q 12 ' + (MOUTH_Y + 12) + ' 24 ' + MOUTH_Y;
+    if (f.felt) {
+      const ink = luminance(f.fill) > 0.55 ? INK : CREAM_INK;
+      const spiralF = { ...f, stroke: ink, fill: ink, felt: true };
+      const padRx = dots ? DOT_R * 1.1 : 34;
+      const padRy = dots ? DOT_R * 1.1 : 44;
+      const spiralScale = dots ? 0.7 : 0.78;
+      const spiral = threadPath(SPIRAL, spiralF, 12);
+      return feltPad('dots', exL, ey, padRx, padRy, f) +
+        feltPad('dots', exR, ey, padRx, padRy, f) +
+        '<g transform="translate(' + exL + ' ' + ey + ') rotate(' + fmt(spinA) + ') scale(' + spiralScale + ')">' + spiral + '</g>' +
+        '<g transform="translate(' + exR + ' ' + ey + ') rotate(' + fmt(spinB) + ') scale(' + spiralScale + ')">' + spiral + '</g>' +
+        threadPath(wavy, fm);
+    }
+    const spiral = '<path d="' + SPIRAL + '" fill="none" stroke="' + f.stroke + '" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>';
     const left = '<g transform="translate(' + exL + ' ' + ey + ') rotate(' + fmt(spinA) + ')">' + spiral + '</g>';
     const right = '<g transform="translate(' + exR + ' ' + ey + ') rotate(' + fmt(spinB) + ')">' + spiral + '</g>';
-    return left + right +
-      '<path d="M -24 ' + MOUTH_Y + ' Q -12 ' + (MOUTH_Y - 12) + ' 0 ' + MOUTH_Y +
-      ' Q 12 ' + (MOUTH_Y + 12) + ' 24 ' + MOUTH_Y + '" ' + strokeAttrs(fm) + '/>';
+    return left + right + threadPath(wavy, fm);
   }
   if (state === 'idle') {
     if (dots) return eyesOpen(0, 0, 32, blinkAt(t) ? 8 : 48, f) + dotsCenterDot(f);
@@ -1413,8 +1833,7 @@ function faceCore(state, reaction, p, t, f, fm) {
   if (state === 'thinking') {
     const eyes = eyesOpen(14, -16, 32, 42, f);
     if (dots || bean) return eyes;
-    return eyes + '<path d="M 2 ' + (MOUTH_Y - 2) + ' Q 18 ' + (MOUTH_Y + 10) + ' 36 ' + (MOUTH_Y - 4) + '" ' +
-      strokeAttrs(fm) + '/>';
+    return eyes + threadPath('M 2 ' + (MOUTH_Y - 2) + ' Q 18 ' + (MOUTH_Y + 10) + ' 36 ' + (MOUTH_Y - 4), fm);
   }
   if (state === 'talking') {
     const open = 10 + 22 * Math.pow(Math.abs(Math.sin(t * TAU * 2.6)), 0.8);
@@ -1422,21 +1841,22 @@ function faceCore(state, reaction, p, t, f, fm) {
       const pulse = 12 + 14 * Math.pow(Math.abs(Math.sin(t * TAU * 2.6)), 0.8);
       return eyesOpen(0, 0, 32, 48, f) + dotsCenterDot(f, { rx: 29, ry: pulse, dy: 2 });
     }
-    return eyesOpen(0, 0, 32, 48, f) +
-      '<ellipse cx="0" cy="' + (MOUTH_Y - 4) + '" rx="23" ry="' + fmt(open) + '" fill="' + fm.fill + '"/>';
+    return eyesOpen(0, 0, 32, 48, f) + (fm.felt
+      ? feltPad('classic', 0, MOUTH_Y - 4, 23, Math.max(7, open), fm, { shadowDy: 4.5, fuzz: 1.2 })
+      : '<ellipse cx="0" cy="' + (MOUTH_Y - 4) + '" rx="23" ry="' + fmt(open) + '" fill="' + fm.fill + '"/>');
   }
   if (state === 'searching') {
     const dx = Math.sin(t * 2.3) * 20;
     if (dots) return eyesOpen(dx, 0, 32, 48, f) + dotsCenterDot(f);
     const eyes = eyesOpen(dx, 0, 32, 38, f);
     if (bean) return eyes;
-    return eyes + '<path d="M -16 ' + MOUTH_Y + ' Q 0 ' + (MOUTH_Y + 10) + ' 16 ' + MOUTH_Y + '" ' +
-      strokeAttrs(fm) + '/>';
+    return eyes + threadPath('M -16 ' + MOUTH_Y + ' Q 0 ' + (MOUTH_Y + 10) + ' 16 ' + MOUTH_Y, fm);
   }
   if (state === 'sleeping') {
     if (dots || bean) return eyesClosed(6, f);
-    return eyesClosed(6, f) +
-      '<ellipse cx="0" cy="' + MOUTH_Y + '" rx="10" ry="8" fill="' + fm.fill + '"/>';
+    return eyesClosed(6, f) + (fm.felt
+      ? feltPad('classic', 0, MOUTH_Y, 10, 8, fm, { shadowDy: 3, fuzz: 1 })
+      : '<ellipse cx="0" cy="' + MOUTH_Y + '" rx="10" ry="8" fill="' + fm.fill + '"/>');
   }
   return '';
 }
@@ -1495,7 +1915,7 @@ export function composeSvg(settings, options = {}) {
   const fr = frameFor(settings, options);
   const { prep, pal, face, overlay, transform, centerY, shadowRx, shadowRy, title } = fr;
   const { shape, texture, base, bg, frame, size } = prep;
-  const { params, cLight, cMid, cDeep, cDeeper, cRim, soft } = pal;
+  const { params, cLight, cMid, cDeep, cDeeper, cRim, soft, plush: pl } = pal;
   const shapeD = texture === 'plush' ? PLUSH_PATHS[shape] : SHAPE_PATHS[shape];
   const bgRect = bg.fill
     ? '<rect x="' + VIEW.x + '" y="' + VIEW.y + '" width="' + VIEW.size + '" height="' + VIEW.size + '" fill="' + bg.fill + '"/>'
@@ -1517,24 +1937,76 @@ export function composeSvg(settings, options = {}) {
 
   let textureDefs = '';
   if (texture === 'plush') {
-    const accentWool = shiftHue(base, 0.22, 0.9, 0.08);
-    const curlColors = [cDeep, base, cMid, cLight, accentWool, '#FFFFFF'];
-    textureDefs = plushCurlDefs(curlColors) +
-      '<radialGradient id="plushEdge" cx="0.5" cy="0.5" r="0.55">' +
-        '<stop offset="0.48" stop-color="' + cDeeper + '" stop-opacity="0"/>' +
-        '<stop offset="0.84" stop-color="' + cDeeper + '" stop-opacity="0.22"/>' +
-        '<stop offset="1" stop-color="' + cDeeper + '" stop-opacity="0.5"/>' +
+    textureDefs =
+      '<linearGradient id="plushFur" gradientUnits="userSpaceOnUse" x1="-210" y1="-250" x2="200" y2="270">' +
+        '<stop offset="0" stop-color="' + pl.light + '"/>' +
+        '<stop offset="0.4" stop-color="' + base + '"/>' +
+        '<stop offset="0.75" stop-color="' + pl.deep + '"/>' +
+        '<stop offset="1" stop-color="' + pl.deeper + '"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="plushFurLight" gradientUnits="userSpaceOnUse" x1="-210" y1="-250" x2="200" y2="270">' +
+        '<stop offset="0" stop-color="' + pl.glint + '"/>' +
+        '<stop offset="0.38" stop-color="' + pl.tip + '"/>' +
+        '<stop offset="0.78" stop-color="' + pl.light + '"/>' +
+        '<stop offset="1" stop-color="' + base + '"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="plushFurDark" gradientUnits="userSpaceOnUse" x1="-210" y1="-250" x2="200" y2="270">' +
+        '<stop offset="0" stop-color="' + base + '"/>' +
+        '<stop offset="0.45" stop-color="' + pl.deep + '"/>' +
+        '<stop offset="1" stop-color="' + pl.deeper + '"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="plushRoot" gradientUnits="userSpaceOnUse" x1="-210" y1="-250" x2="200" y2="270">' +
+        '<stop offset="0" stop-color="' + pl.deep + '"/>' +
+        '<stop offset="0.55" stop-color="' + pl.deeper + '"/>' +
+        '<stop offset="1" stop-color="' + pl.shade + '"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="plushTip" gradientUnits="userSpaceOnUse" x1="-210" y1="-250" x2="180" y2="260">' +
+        '<stop offset="0" stop-color="' + pl.tip + '"/>' +
+        '<stop offset="0.42" stop-color="' + pl.light + '"/>' +
+        '<stop offset="0.78" stop-color="' + pl.mid + '"/>' +
+        '<stop offset="1" stop-color="' + base + '"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="plushGlint" gradientUnits="userSpaceOnUse" x1="-230" y1="-260" x2="60" y2="120">' +
+        '<stop offset="0" stop-color="#FFFFFF"/>' +
+        '<stop offset="0.4" stop-color="' + pl.glint + '"/>' +
+        '<stop offset="1" stop-color="' + pl.tip + '"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="plushHalo" gradientUnits="userSpaceOnUse" x1="-200" y1="-250" x2="190" y2="260">' +
+        '<stop offset="0" stop-color="' + pl.tip + '"/>' +
+        '<stop offset="0.4" stop-color="' + pl.light + '"/>' +
+        '<stop offset="0.72" stop-color="' + base + '"/>' +
+        '<stop offset="1" stop-color="' + pl.deep + '"/>' +
+      '</linearGradient>' +
+      '<radialGradient id="plushTop" cx="0.32" cy="0.22" r="0.72">' +
+        '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.17"/>' +
+        '<stop offset="0.45" stop-color="' + pl.light + '" stop-opacity="0.1"/>' +
+        '<stop offset="1" stop-color="' + pl.light + '" stop-opacity="0"/>' +
       '</radialGradient>' +
-      '<radialGradient id="woolWarm">' +
-        '<stop offset="0" stop-color="' + accentWool + '" stop-opacity="0.46"/>' +
-        '<stop offset="0.6" stop-color="' + accentWool + '" stop-opacity="0.16"/>' +
-        '<stop offset="1" stop-color="' + accentWool + '" stop-opacity="0"/>' +
+      '<linearGradient id="plushBottom" x1="0.2" y1="0.35" x2="0.75" y2="1">' +
+        '<stop offset="0" stop-color="' + pl.deeper + '" stop-opacity="0"/>' +
+        '<stop offset="1" stop-color="' + pl.deeper + '" stop-opacity="0.4"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="plushRimWash" gradientUnits="userSpaceOnUse" x1="-280" y1="-280" x2="280" y2="280">' +
+        '<stop offset="0" stop-color="' + pl.glint + '" stop-opacity="0.3"/>' +
+        '<stop offset="0.35" stop-color="' + pl.light + '" stop-opacity="0.1"/>' +
+        '<stop offset="0.65" stop-color="' + pl.deep + '" stop-opacity="0"/>' +
+        '<stop offset="1" stop-color="' + pl.deeper + '" stop-opacity="0.26"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="plushPadShade" x1="0.22" y1="0" x2="0.78" y2="1">' +
+        '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.26"/>' +
+        '<stop offset="0.4" stop-color="#FFFFFF" stop-opacity="0.02"/>' +
+        '<stop offset="0.62" stop-color="#5B3A22" stop-opacity="0.02"/>' +
+        '<stop offset="0.86" stop-color="#4A2D18" stop-opacity="0.19"/>' +
+        '<stop offset="1" stop-color="#2E1B0C" stop-opacity="0.34"/>' +
+      '</linearGradient>' +
+      '<radialGradient id="plushBlush">' +
+        '<stop offset="0" stop-color="#FF6B9A" stop-opacity="0.46"/>' +
+        '<stop offset="0.55" stop-color="#FF6B9A" stop-opacity="0.27"/>' +
+        '<stop offset="1" stop-color="#FF6B9A" stop-opacity="0"/>' +
       '</radialGradient>' +
-      '<radialGradient id="woolCool">' +
-        '<stop offset="0" stop-color="' + cDeep + '" stop-opacity="0.42"/>' +
-        '<stop offset="0.6" stop-color="' + cDeep + '" stop-opacity="0.14"/>' +
-        '<stop offset="1" stop-color="' + cDeep + '" stop-opacity="0"/>' +
-      '</radialGradient>';
+      '<filter id="plushPadShadow" x="-50%" y="-80%" width="200%" height="260%"><feGaussianBlur stdDeviation="4.5"/></filter>' +
+      '<filter id="plushPadFuzz" x="-35%" y="-45%" width="170%" height="190%"><feGaussianBlur stdDeviation="2.4"/></filter>' +
+      PLUSH_FELT + PLUSH_GRAIN + PLUSH_PAD_GRAIN;
   } else if (texture === 'clay') {
     textureDefs = CLAY_GRAIN;
   } else if (texture === 'glass') {
@@ -1661,16 +2133,48 @@ export function composeSvg(settings, options = {}) {
       '<path d="' + shapeD + '" fill="none" stroke="url(#rimStroke)" stroke-width="34"/>';
     front = '<path d="' + shapeD + '" fill="none" stroke="' + cDeep + '" stroke-opacity="0.5" stroke-width="5"/>';
   } else if (texture === 'plush') {
-    back = '<g transform="scale(1.018)"><path d="' + shapeD + '" fill="' + base + '" opacity="0.34"/></g>' +
-      woolFiberPaths(WOOL[shape], [cLight, cMid, base, cDeep]);
-    inside = shapePathTag('url(#bodyFill)') + shapePathTag('url(#plushEdge)') + shapePathTag('url(#rimGlow)') +
-      '<ellipse cx="-90" cy="-120" rx="220" ry="170" transform="rotate(-24 -90 -120)" fill="url(#woolWarm)"/>' +
-      '<ellipse cx="90" cy="140" rx="220" ry="170" transform="rotate(-18 90 140)" fill="url(#woolCool)"/>' +
-      '<ellipse cx="-95" cy="-150" rx="170" ry="115" transform="rotate(-32 -95 -150)" fill="url(#sheen)"/>' +
-      '<rect x="-310" y="-310" width="620" height="620" fill="url(#plushCurlsMacro)"/>' +
-      '<rect x="-310" y="-310" width="620" height="620" fill="url(#plushCurlsMedium)"/>' +
-      '<rect x="-310" y="-310" width="620" height="620" fill="url(#plushCurlsFine)"/>';
-    front = '';
+    const fur = plushFur(shape);
+    const toneStroke = group => group.tone === 'light'
+      ? 'url(#plushFurLight)'
+      : group.tone === 'dark' ? 'url(#plushFurDark)' : 'url(#plushFur)';
+    const furGroup = (prefix, list, stroke) => list.map((group, index) => group.d
+      ? '<path d="' + group.d + '" stroke="' + (typeof stroke === 'function' ? stroke(group) : stroke) +
+        '" stroke-width="' + fmt(group.w) + '" opacity="' + fmt(group.op) + '"/>'
+      : '').join('');
+    back =
+      '<path d="' + shapeD + '" fill="none" stroke="url(#plushHalo)" stroke-width="13" opacity="0.1" stroke-linejoin="round"/>' +
+      '<path d="' + shapeD + '" fill="none" stroke="url(#plushHalo)" stroke-width="7" opacity="0.12" stroke-linejoin="round"/>' +
+      '<path d="' + shapeD + '" fill="none" stroke="url(#plushHalo)" stroke-width="3.5" opacity="0.15" stroke-linejoin="round"/>' +
+      '<g id="bb-plush-halo" fill="none" stroke-linecap="round">' +
+        furGroup('halo', fur.halo, 'url(#plushHalo)') +
+        furGroup('guard', fur.guard, 'url(#plushHalo)') +
+      '</g>' +
+      '<g transform="scale(1.012)"><path d="' + shapeD + '" fill="' + base + '" opacity="0.25"/></g>';
+    inside = shapePathTag('url(#bodyFill)') +
+      '<g id="bb-plush-undercoat" fill="none" stroke-linecap="round">' +
+        furGroup('undercoat', fur.undercoat, 'url(#plushRoot)') +
+      '</g>' +
+      '<g id="bb-plush-fur" fill="none" stroke-linecap="round">' +
+        furGroup('fur', fur.fur, toneStroke) +
+      '</g>' +
+      '<g id="bb-plush-shadow" fill="none" stroke-linecap="round">' +
+        furGroup('shadow', fur.shadow, 'url(#plushRoot)') +
+      '</g>' +
+      '<g id="bb-plush-tips" fill="none" stroke-linecap="round">' +
+        furGroup('tips', fur.tips, 'url(#plushTip)') +
+      '</g>' +
+      '<g id="bb-plush-glint" fill="none" stroke-linecap="round">' +
+        furGroup('glint', fur.glint, 'url(#plushGlint)') +
+      '</g>' +
+      '<rect x="-330" y="-330" width="660" height="690" fill="url(#plushFelt)" opacity="0.9"/>' +
+      shapePathTag('url(#plushBottom)') +
+      shapePathTag('url(#plushTop)') +
+      '<path d="' + shapeD + '" fill="none" stroke="url(#plushRimWash)" stroke-width="30" opacity="0.28"/>' +
+      '<path d="' + shapeD + '" fill="none" stroke="url(#plushRimWash)" stroke-width="14" opacity="0.32"/>' +
+      '<rect x="-330" y="-330" width="660" height="690" fill="url(#plushGrain)" opacity="0.85"/>';
+    front = '<g id="bb-plush-edge" fill="none" stroke-linecap="round">' +
+      furGroup('edge', fur.front, 'url(#plushHalo)') +
+      '</g>';
   }
 
   const shadow = '<ellipse id="bb-shadow" cx="512" cy="800" rx="' + shadowRx + '" ry="' + shadowRy +

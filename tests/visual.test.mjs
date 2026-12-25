@@ -166,8 +166,8 @@ test('renders eyes, mouth, body and background for every texture and the soft sh
       background: [243, 233, 216]
     },
     {
-      label: 'plush-star-dark',
-      kind: 'texture-extra',
+      label: 'plush-star-custom',
+      kind: 'plush-custom',
       settings: {
         ...defaults, faceStyle: 'classic', shape: 'star', texture: 'plush', color: '#E77C99', eyeColor: '#FF0000',
         mouthColor: '#00FF00', background: 'noite', state: 'idle'
@@ -215,6 +215,12 @@ test('renders eyes, mouth, body and background for every texture and the soft sh
       if (item.kind === 'texture' || item.kind === 'texture-extra') {
         assert.ok(near(px(197, 235), [255, 0, 0]), item.label + ' eye should be red: ' + px(197, 235));
         assert.ok(near(px(256, 314), [0, 255, 0]), item.label + ' mouth should be green: ' + px(256, 314));
+      }
+      if (item.kind === 'plush-custom') {
+        const eye = px(197, 235);
+        assert.ok(eye[0] > 180 && eye[1] < 90 && eye[2] < 90, item.label + ' felt eye pad should be red: ' + eye);
+        const mouth = px(256, 314);
+        assert.ok(mouth[1] > 150 && mouth[0] < 120 && mouth[2] < 120, item.label + ' stitched mouth should be green: ' + mouth);
       }
       const body = px(256, 247);
       assert.ok(!near(body, item.background, 12), item.label + ' body should differ from the background');
@@ -283,6 +289,250 @@ test('renders eyes, mouth, body and background for every texture and the soft sh
       assert.ok(minX > 4 && maxX < 507 && minY > 4 && maxY < 507,
         item.label + ' should stay inside the frame: ' + [minX, maxX, minY, maxY].join(','));
     });
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+});
+
+test('plush renders felt pads, textured volume, fuzzy halo and contrast on dark and light backgrounds', { skip: chrome ? false : 'Chrome not installed' }, () => {
+  const cases = [
+    {
+      label: 'plush-cloud-dark',
+      kind: 'plush-auto',
+      settings: {
+        ...defaults, texture: 'plush', shape: 'cloud', faceStyle: 'bean', color: '#F06BA6',
+        eyeColor: 'auto', mouthColor: 'auto', background: 'noite', state: 'idle'
+      },
+      background: [11, 13, 16]
+    },
+    {
+      label: 'plush-ghost-light',
+      kind: 'plush-light',
+      settings: {
+        ...defaults, texture: 'plush', shape: 'ghost', faceStyle: 'cheeky', color: '#57BFAD',
+        eyeColor: 'auto', mouthColor: 'auto', background: 'nevoa', state: 'idle'
+      },
+      background: [238, 243, 249]
+    },
+    {
+      label: 'plush-cube-darkbody',
+      kind: 'plush-darkbody',
+      settings: {
+        ...defaults, texture: 'plush', shape: 'cube', faceStyle: 'bean', color: '#0B1524',
+        eyeColor: 'auto', mouthColor: 'auto', background: 'areia', state: 'idle'
+      },
+      background: [243, 233, 216]
+    },
+    {
+      label: 'plush-ball-limebody',
+      kind: 'plush-limebody',
+      settings: {
+        ...defaults, texture: 'plush', shape: 'ball', faceStyle: 'classic', color: '#B9E937',
+        eyeColor: 'auto', mouthColor: 'auto', background: 'nevoa', state: 'idle'
+      },
+      background: [238, 243, 249]
+    },
+    {
+      label: 'plush-star-custom',
+      kind: 'plush-custom',
+      settings: {
+        ...defaults, texture: 'plush', shape: 'star', faceStyle: 'classic', color: '#E77C99',
+        eyeColor: '#FF0000', mouthColor: '#00FF00', background: 'noite', state: 'idle'
+      },
+      background: [11, 13, 16]
+    },
+    {
+      label: 'plush-heart-cheeky-light',
+      kind: 'plush-heart',
+      settings: {
+        ...defaults, texture: 'plush', shape: 'heart', faceStyle: 'cheeky', color: '#E77C99',
+        eyeColor: 'auto', mouthColor: 'auto', background: 'nevoa', state: 'idle'
+      },
+      background: [238, 243, 249]
+    }
+  ];
+  const columns = 3;
+  const temp = mkdtempSync(join(tmpdir(), 'bot-blobs-visual-plush-'));
+  try {
+    const png = renderSheet(chrome, temp, 'plush-sheet', cases, columns);
+    const rows = Math.ceil(cases.length / columns);
+    assert.equal(png.width, columns * 512);
+    assert.equal(png.height, rows * 512);
+    const near = (color, expected, tolerance = 14) =>
+      color.slice(0, 3).every((channel, index) => Math.abs(channel - expected[index]) <= tolerance);
+    const lum = color => 0.2126 * color[0] + 0.7152 * color[1] + 0.0722 * color[2];
+    const cream = color => color[0] > 230 && color[1] > 225 && color[2] > 210 && color[0] - color[2] < 35;
+    const darkInk = color => color[0] < 90 && color[1] < 90 && color[2] < 110;
+
+    cases.forEach((item, index) => {
+      const x = (index % columns) * 512;
+      const y = Math.floor(index / columns) * 512;
+      const px = (rx, ry) => png.pixel(x + rx, y + ry);
+      assert.ok(near(px(8, 8), item.background, 4), item.label + ' background: ' + px(8, 8));
+      const body = px(256, 247);
+      assert.ok(!near(body, item.background, 12), item.label + ' body should differ from the background');
+      assert.equal(body[3], 255);
+
+      // Soft volume: lit upper-left must stay clearly brighter than the deeper base.
+      let topSum = 0, topCount = 0, bottomSum = 0, bottomCount = 0;
+      for (let sy = 105; sy < 175; sy++) {
+        for (let sx = 120; sx < 392; sx += 2) {
+          const c = px(sx, sy);
+          if (near(c, item.background, 22) || lum(c) < 25) continue;
+          topSum += lum(c); topCount++;
+        }
+      }
+      for (let sy = 300; sy < 380; sy++) {
+        for (let sx = 120; sx < 392; sx += 2) {
+          const c = px(sx, sy);
+          if (near(c, item.background, 22) || lum(c) < 25) continue;
+          bottomSum += lum(c); bottomCount++;
+        }
+      }
+      assert.ok(topCount > 800 && bottomCount > 500, item.label + ' should fill the sampled bands');
+      const topAvg = topSum / topCount;
+      const bottomAvg = bottomSum / bottomCount;
+      assert.ok(topAvg > bottomAvg + 6, item.label + ' plush volume top/base: ' + topAvg.toFixed(1) + ' vs ' + bottomAvg.toFixed(1));
+
+      if (item.kind === 'plush-auto') {
+        assert.ok(cream(px(197, 235)), item.label + ' auto eye pad should be cream: ' + px(197, 235));
+        assert.ok(cream(px(311, 235)), item.label + ' second auto eye pad should be cream: ' + px(311, 235));
+        // Fur + felt nap make the body textured, not a flat vector fill.
+        const stats = (rx0, ry0, rx1, ry1) => {
+          const channels = [[], [], []];
+          for (let sy = ry0; sy < ry1; sy++) {
+            for (let sx = rx0; sx < rx1; sx++) {
+              const c = px(sx, sy);
+              for (let ch = 0; ch < 3; ch++) channels[ch].push(c[ch]);
+            }
+          }
+          return channels.map(values => {
+            const mean = values.reduce((a, b) => a + b, 0) / values.length;
+            const variance = values.reduce((a, b) => a + (b - mean) ** 2, 0) / values.length;
+            return Math.sqrt(variance);
+          });
+        };
+        const texture = stats(200, 110, 300, 170);
+        assert.ok(Math.max(...texture) > 4, item.label + ' body should show fine fur texture: ' + texture.map(v => v.toFixed(1)));
+        // Fuzzy halo: pixels 2 px and 5 px outside the silhouette still carry soft body colour.
+        let d2 = 0, d5 = 0, samples = 0;
+        for (let sy = 110; sy < 260; sy++) {
+          let edgeX = -1;
+          for (let sx = 0; sx < 420; sx++) {
+            const c = px(sx, sy);
+            if (Math.max(...c.slice(0, 3).map((v, i) => Math.abs(v - item.background[i]))) > 60) { edgeX = sx; break; }
+          }
+          if (edgeX < 0) continue;
+          const diffAt = xx => {
+            const c = px(xx, sy);
+            return Math.max(...c.slice(0, 3).map((v, i) => Math.abs(v - item.background[i])));
+          };
+          if (edgeX - 2 >= 0) { d2 += diffAt(edgeX - 2); d5 += diffAt(edgeX - 5); samples++; }
+        }
+        assert.ok(samples > 100, item.label + ' silhouette rows sampled');
+        assert.ok(d2 / samples > 12, item.label + ' halo fringe near edge: ' + (d2 / samples).toFixed(1));
+        assert.ok(d5 / samples > 3, item.label + ' halo fringe extends softly: ' + (d5 / samples).toFixed(1));
+      }
+      if (item.kind === 'plush-light') {
+        assert.ok(cream(px(197, 191)), item.label + ' cream felt eye on light bg: ' + px(197, 191));
+        // No dark outline around the silhouette on a light backdrop: the edge ring stays light and coloured.
+        let edgeX = -1;
+        for (let sx = 0; sx < 256; sx++) {
+          const c = px(sx, 260);
+          if (Math.max(...c.slice(0, 3).map((v, i) => Math.abs(v - item.background[i]))) > 24) { edgeX = sx; break; }
+        }
+        assert.ok(edgeX >= 0 && edgeX < 200, item.label + ' silhouette edge found: ' + edgeX);
+        const edge = px(edgeX + 2, 260);
+        assert.ok(lum(edge) > 90 && edge[1] > 120, item.label + ' soft silhouette on light bg (no dark outline): ' + edge);
+      }
+      if (item.kind === 'plush-darkbody') {
+        assert.ok(cream(px(197, 235)), item.label + ' dark plush body uses cream felt pads: ' + px(197, 235));
+        assert.ok(lum(px(256, 300)) < 90, item.label + ' dark plush body stays dark');
+      }
+      if (item.kind === 'plush-limebody') {
+        assert.ok(darkInk(px(197, 235)), item.label + ' very light plush body uses ink felt pads: ' + px(197, 235));
+        assert.ok(px(256, 247)[1] > 180, item.label + ' lime body stays bright');
+      }
+      if (item.kind === 'plush-custom') {
+        assert.ok(px(197, 235)[0] > 180 && px(197, 235)[1] < 90, 'custom felt pad colour');
+        assert.ok(px(256, 314)[1] > 150 && px(256, 314)[0] < 120, 'custom stitched mouth colour');
+      }
+      if (item.kind === 'plush-heart') {
+        assert.ok(cream(px(197, 235)), item.label + ' cheeky heart cream pads: ' + px(197, 235));
+        assert.ok(cream(px(197, 168)), item.label + ' cheeky stitched brow is cream: ' + px(197, 168));
+      }
+
+      // Full framing like other Orca mascots, keeping halo fuzz inside the frame.
+      let minX = 512, maxX = -1, minY = 512, maxY = -1;
+      for (let py = 0; py < 512; py++) {
+        for (let pxi = 0; pxi < 512; pxi++) {
+          const color = px(pxi, py);
+          if (!near(color, item.background, 18)) {
+            if (pxi < minX) minX = pxi;
+            if (pxi > maxX) maxX = pxi;
+            if (py < minY) minY = py;
+            if (py > maxY) maxY = py;
+          }
+        }
+      }
+      const fillWidth = (maxX - minX + 1) / 512;
+      const fillHeight = (maxY - minY + 1) / 512;
+      assert.ok(Math.max(fillWidth, fillHeight) >= 0.72, item.label + ' should fill the frame: ' + fillWidth.toFixed(2) + ' x ' + fillHeight.toFixed(2));
+      assert.ok(minX > 4 && maxX < 508 && minY > 4 && maxY < 508,
+        item.label + ' should stay inside the frame: ' + [minX, maxX, minY, maxY].join(','));
+    });
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+});
+
+test('plush exports at 1024 px with felt eyes, volume and full framing', { skip: chrome ? false : 'Chrome not installed' }, () => {
+  const temp = mkdtempSync(join(tmpdir(), 'bot-blobs-visual-plush-1024-'));
+  try {
+    const settings = {
+      ...defaults, texture: 'plush', shape: 'cloud', faceStyle: 'bean', color: '#F06BA6',
+      eyeColor: 'auto', mouthColor: 'auto', background: 'noite', size: 1024
+    };
+    const svg = composeSvg(settings, { t: 0 });
+    assert.ok(Buffer.byteLength(svg) < 300 * 1024, 'plush cloud export should stay compact: ' + Buffer.byteLength(svg));
+    assert.ok(svg.includes('width="1024" height="1024"'));
+    const html = '<!doctype html><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:#000}' +
+      'img{display:block;width:1024px;height:1024px}</style>' +
+      '<img width="1024" height="1024" src="data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '" alt="">';
+    const htmlPath = join(temp, 'export.html');
+    const pngPath = join(temp, 'export.png');
+    writeFileSync(htmlPath, html);
+    execFileSync(chrome, [
+      '--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars',
+      '--force-device-scale-factor=1', '--window-size=1024,1024',
+      '--screenshot=' + pngPath, 'file://' + htmlPath
+    ], { timeout: 60000, stdio: 'pipe' });
+    const png = decodePng(readFileSync(pngPath));
+    assert.equal(png.width, 1024);
+    assert.equal(png.height, 1024);
+    const bg = png.pixel(12, 12);
+    assert.ok(Math.abs(bg[0] - 11) <= 4 && Math.abs(bg[1] - 13) <= 4 && Math.abs(bg[2] - 16) <= 4);
+    const eye = png.pixel(394, 470);
+    assert.ok(eye[0] > 230 && eye[1] > 225 && eye[2] > 210 && eye[0] - eye[2] < 35, '1024 cream felt eye: ' + eye);
+    assert.equal(eye[3], 255);
+    const top = png.pixel(300, 280);
+    const bottom = png.pixel(690, 720);
+    const lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    assert.ok(lum(top) > lum(bottom) + 6, '1024 plush keeps volume: ' + lum(top).toFixed(1) + ' vs ' + lum(bottom).toFixed(1));
+    let minX = 1024, maxX = -1, minY = 1024, maxY = -1;
+    for (let y = 0; y < 1024; y += 2) {
+      for (let x = 0; x < 1024; x += 2) {
+        const c = png.pixel(x, y);
+        if (Math.abs(c[0] - 11) > 18 || Math.abs(c[1] - 13) > 18 || Math.abs(c[2] - 16) > 18) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    assert.ok(Math.max((maxX - minX) / 1024, (maxY - minY) / 1024) >= 0.72, '1024 plush fills the frame');
+    assert.ok(minX > 8 && maxX < 1016 && minY > 8 && maxY < 1016, '1024 plush stays inside the frame');
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }

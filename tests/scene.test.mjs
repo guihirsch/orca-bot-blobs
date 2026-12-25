@@ -190,11 +190,13 @@ test('every texture renders a distinct finish and rejects unknown textures', () 
   assert.ok(darkSoft.includes(`fill="${CREAM}"`), 'soft auto face uses cream on dark bodies');
   assert.ok(faceContrast({ ...defaults, color: '#0B1524' }).eye >= 4.5);
 
-  for (const pattern of ['plushCurlsFine', 'plushCurlsMedium', 'plushCurlsMacro']) {
-    assert.ok(rendered.plush.includes(pattern), 'plush should carry ' + pattern);
+  for (const id of ['bb-plush-halo', 'bb-plush-undercoat', 'bb-plush-fur', 'bb-plush-shadow', 'bb-plush-tips', 'bb-plush-glint', 'bb-plush-edge']) {
+    assert.ok(rendered.plush.includes('id="' + id + '"'), 'plush should carry layer ' + id);
   }
-  const woolPaths = (rendered.plush.match(/stroke-linecap="round" opacity="/g) || []).length;
-  assert.ok(woolPaths > 300, 'plush should carry wispy wool fibres');
+  for (const def of ['plushFur', 'plushFurLight', 'plushFurDark', 'plushTip', 'plushGlint', 'plushHalo', 'plushRoot',
+    'plushFelt', 'plushGrain', 'plushGrainPad', 'plushPadShade', 'plushPadShadow', 'plushPadFuzz']) {
+    assert.ok(rendered.plush.includes('id="' + def + '"'), 'plush should carry definition ' + def);
+  }
   assert.ok(rendered.plush.includes(`fill="${CREAM}"`), 'colourful plush bodies use cream felt eyes');
   assert.ok(composeSvg({ ...defaults, texture: 'plush', color: '#B9E937' }).includes('fill="#1E2836"'),
     'very light plush bodies use dark ink eyes');
@@ -204,6 +206,163 @@ test('every texture renders a distinct finish and rejects unknown textures', () 
   assert.ok(rendered.clay.includes('clayGrain'));
   assert.ok(rendered.gloss.includes('url(#gloss)'));
   assert.throws(() => composeSvg({ ...defaults, texture: 'veludo' }));
+});
+
+test('plush builds a dense brushed felt coat, fuzzy halo and feather-light animation frames', () => {
+  const settings = { ...defaults, texture: 'plush', shape: 'cloud', color: '#F06BA6' };
+  const svg = composeSvg(settings, { t: 0.4 });
+  const layer = id => (svg.match(new RegExp('<g id="' + id + '"[\\s\\S]*?</g>')) || [''])[0];
+  const subpaths = text => (text.match(/M/g) || []).length;
+  const fur = layer('bb-plush-fur');
+  const halo = layer('bb-plush-halo');
+  const tips = layer('bb-plush-tips');
+  const edge = layer('bb-plush-edge');
+  const undercoat = layer('bb-plush-undercoat');
+  const glint = layer('bb-plush-glint');
+
+  assert.ok(subpaths(fur) > 2500, 'main coat should carry thousands of strands: ' + subpaths(fur));
+  assert.ok(subpaths(halo) > 1400, 'felted halo should be dense: ' + subpaths(halo));
+  assert.ok(subpaths(edge) > 250, 'edge fringe should soften the silhouette: ' + subpaths(edge));
+  assert.ok(subpaths(undercoat) > 250, 'dark undercoat should be present: ' + subpaths(undercoat));
+  assert.ok(subpaths(tips) > 1000, 'light tips should be plentiful: ' + subpaths(tips));
+  assert.ok(subpaths(glint) > 300, 'top-left glints should exist: ' + subpaths(glint));
+  assert.ok((fur.match(/<path /g) || []).length >= 12, 'fur is grouped into tone/width paths');
+  assert.ok(fur.includes('url(#plushFurLight)') && fur.includes('url(#plushFurDark)') && fur.includes('url(#plushFur)'),
+    'fur mixes light, mid and dark gradients');
+  assert.ok(tips.includes('url(#plushTip)') && glint.includes('url(#plushGlint)') && halo.includes('url(#plushHalo)'));
+
+  const widthsOf = text => [...text.matchAll(/stroke-width="([0-9.]+)"/g)].map(m => Number(m[1]));
+  const furWidths = widthsOf(fur);
+  const haloWidths = widthsOf(halo);
+  assert.ok(Math.max(...furWidths) <= 1.6, 'fur strokes stay fine: ' + Math.max(...furWidths));
+  assert.ok(Math.min(...furWidths) <= 0.55, 'fur includes subpixel strands');
+  assert.ok(Math.max(...haloWidths) <= 1.05, 'halo fuzz stays fine: ' + Math.max(...haloWidths));
+  assert.ok(Math.max(...widthsOf(tips)) <= 0.9, 'tips stay hair-thin');
+  assert.ok(Math.max(...widthsOf(edge)) <= 0.75, 'edge fuzz stays hair-thin');
+
+  assert.ok(svg.includes('fill="url(#plushFelt)"'), 'matted felt nap pattern is applied');
+  assert.ok(svg.includes('fill="url(#plushTop)"') && svg.includes('fill="url(#plushBottom)"'), 'plush keeps light and shade overlays');
+  assert.ok(svg.includes('stroke="url(#plushHalo)"'), 'halo fuzz uses the body-aware halo gradient');
+  assert.ok(!svg.includes('plushCurls'), 'old curly yarn texture is gone');
+  assert.equal(composeSvg(settings, { t: 0.4 }), svg, 'plush output is deterministic');
+
+  for (const shape of Object.keys(shapes)) {
+    const full = composeSvg({ ...defaults, texture: 'plush', shape, color: '#60CC8B' }, { t: 0.6 });
+    assert.ok(Buffer.byteLength(full) < 350 * 1024, shape + ' plush svg exceeds budget: ' + Buffer.byteLength(full));
+    assertNoDuplicateAttributes(full);
+  }
+
+  const frame = composeFrame({ ...defaults, texture: 'plush', shape: 'star' }, { t: 0.5 });
+  assert.ok(Buffer.byteLength(frame.face) < 8000, 'animated face stays light: ' + Buffer.byteLength(frame.face));
+  assert.ok(!frame.face.includes('bb-plush-fur'), 'heavy fur geometry stays static outside the animation frame');
+});
+
+test('plush face uses soft felt pads, stitched thread and no dotted rings or yarn curls', () => {
+  const settings = { ...defaults, texture: 'plush', shape: 'cloud', color: '#F06BA6' };
+  const frames = {};
+  for (const faceStyle of Object.keys(faceStyles)) {
+    frames[faceStyle] = composeFrame({ ...settings, faceStyle }, { t: 0.4 });
+    assertNoDuplicateAttributes(composeSvg({ ...settings, faceStyle }, { t: 0.4 }));
+    const face = frames[faceStyle].face;
+    assert.ok(face.includes('filter="url(#plushPadShadow)"'), faceStyle + ' pads cast a soft shadow');
+    assert.ok(face.includes('filter="url(#plushPadFuzz)"'), faceStyle + ' pads have a fuzzy rim');
+    assert.ok(face.includes('fill="url(#plushPadShade)"'), faceStyle + ' pads have an inner shade');
+    assert.ok(face.includes('fill="url(#plushGrainPad)"'), faceStyle + ' pads have felt grain');
+    assert.doesNotMatch(face, /stroke-dasharray/, faceStyle + ' plush eyes must not have a dotted ring');
+    assert.doesNotMatch(face, /yarn/, faceStyle + ' plush eyes must not use yarn stitches');
+    assert.doesNotMatch(face, /SPIRAL|M 2 2/, faceStyle + ' open eyes must not have curls');
+  }
+  assert.equal(new Set(Object.values(frames).map(frame => frame.face)).size, Object.keys(faceStyles).length);
+  assert.ok(frames.classic.face.includes('<ellipse '), 'classic eyes are felt ovals');
+  assert.ok(!frames.classic.face.includes('<rect '), 'classic eyes are not hard rects');
+  assert.ok(frames.bean.face.includes('<rect '), 'bean eyes are felt capsule pads');
+  assert.ok(frames.pixel.face.includes('<rect '), 'pixel eyes are rounded felt pads');
+  assert.ok(frames.cheeky.face.includes('url(#plushBlush)'), 'cheeky blush is a soft felt gradient');
+  assert.ok(frames.cheeky.face.includes('stroke-width="8"') || frames.cheeky.face.includes('stroke-width="7.5"') ||
+    frames.cheeky.face.includes('stroke-width="6.5"'), 'cheeky brows are stitched thread');
+  assert.ok(frames.cheeky.face.includes('opacity="0.2"'), 'stitched thread has a soft halo stroke');
+  const openFace = frames.classic.face;
+  assert.doesNotMatch(openFace, /plushFur|M 2 2/);
+
+  // Closed / sleeping eyes are soft stitched arcs, not pads with rings.
+  const sleeping = composeFrame({ ...settings, faceStyle: 'classic', state: 'sleeping' }, { t: 0.4 });
+  assert.ok(sleeping.face.includes('stroke="#F7F1E6"'));
+  assert.ok(sleeping.face.includes('stroke-width="15.5"'), 'closed eyes carry the soft stitched halo');
+  assert.ok(sleeping.face.includes('url(#plushGrainPad)'), 'sleeping mouth is a small felt pad');
+  const beanSleeping = composeFrame({ ...settings, faceStyle: 'bean', state: 'sleeping' }, { t: 0.4 });
+  assert.ok(!beanSleeping.face.includes('<rect '), 'bean closes its capsule eyes with thread arcs');
+  assert.ok(!beanSleeping.face.includes('url(#plushGrainPad)'), 'bean keeps no mouth while sleeping');
+
+  // Talking and reactions use felt pads for open mouths and thread for smiles.
+  const talking = composeFrame({ ...settings, faceStyle: 'classic', state: 'talking' }, { t: 0.2 });
+  assert.ok(talking.face.includes('url(#plushGrainPad)'), 'talking mouth is a felt pad');
+  const laugh = composeFrame({ ...settings, faceStyle: 'classic' }, { reaction: 'laugh', p: 0.5 });
+  assert.ok(laugh.face.includes('url(#plushGrainPad)'), 'laughing mouth is a felt pad');
+  assert.ok(laugh.face.includes('stroke-width="15.5"'), 'laughing eyes are stitched arcs');
+  const dizzy = composeFrame({ ...settings, faceStyle: 'classic' }, { reaction: 'dizzy', p: 0.5 });
+  assert.ok(dizzy.face.includes('url(#plushPadShade)') && dizzy.face.includes('stroke-width="14.5"'),
+    'dizzy keeps felt eye pads with stitched spirals');
+  const heart = composeFrame({ ...settings, faceStyle: 'classic' }, { reaction: 'heart', p: 0.5 });
+  assert.ok(heart.face.includes('filter="url(#plushPadFuzz)"'), 'heart eyes are felt pads');
+  const wow = composeFrame({ ...settings, faceStyle: 'dots' }, { reaction: 'wow', p: 0.5 });
+  assert.ok(wow.face.includes('url(#plushGrainPad)'), 'wow mouth is a felt pad');
+
+  for (const faceStyle of Object.keys(faceStyles)) {
+    for (const state of Object.keys(states)) {
+      for (const colorSet of [{ eyeColor: '#123456', mouthColor: '#ABCDEF' }, { eyeColor: 'auto', mouthColor: 'auto' }]) {
+        const svg = composeSvg({ ...settings, faceStyle, state, ...colorSet }, { t: 1.1 });
+        assertNoDuplicateAttributes(svg);
+        if (colorSet.eyeColor === '#123456') {
+          const mouthAlwaysDrawn = faceStyle === 'classic' || faceStyle === 'round' || faceStyle === 'pixel' || faceStyle === 'cheeky';
+          if (state === 'sleeping') {
+            assert.ok(svg.includes('stroke="#123456"'), faceStyle + ' sleeping eyes use custom colour');
+            if (mouthAlwaysDrawn) {
+              assert.ok(svg.includes('fill="#ABCDEF"'), faceStyle + ' sleeping mouth uses custom colour');
+            }
+          } else {
+            assert.ok(svg.includes('fill="#123456"'), faceStyle + '/' + state + ' custom eye pad colour');
+            if (mouthAlwaysDrawn) {
+              assert.ok(svg.includes('#ABCDEF'), faceStyle + '/' + state + ' custom mouth colour');
+            }
+          }
+        }
+      }
+    }
+    for (const reaction of Object.keys(reactions)) {
+      const svg = composeSvg({ ...settings, faceStyle }, { reaction, p: 0.5 });
+      assertNoDuplicateAttributes(svg);
+      assert.ok(svg.includes('id="bb-face"'));
+    }
+  }
+  // Eye colours still follow the automatic contrast rule.
+  assert.deepEqual(faceColors({ ...defaults, texture: 'plush', color: '#60CC8B' }), { eye: CREAM, mouth: CREAM });
+  assert.deepEqual(faceColors({ ...defaults, texture: 'plush', color: '#B9E937' }), { eye: '#1E2836', mouth: '#1E2836' });
+  assert.ok(faceContrast({ ...defaults, texture: 'plush', color: '#B9E937' }).eye >= 4.5, 'light plush bodies keep strong ink contrast');
+  assert.ok(faceContrast({ ...defaults, texture: 'plush', color: '#0B1524' }).eye >= 4.5, 'dark plush bodies keep strong cream contrast');
+});
+
+test('plush composes cleanly across every shape, state and reaction', () => {
+  let count = 0;
+  for (const shape of Object.keys(shapes)) {
+    for (const state of Object.keys(states)) {
+      const options = { t: 1.1 };
+      const svg = composeSvg({ ...defaults, texture: 'plush', shape, state }, options);
+      assertNoDuplicateAttributes(svg);
+      assert.ok(svg.includes('id="bb-plush-fur"'), shape + '/' + state + ' has fur');
+      assert.ok(svg.includes('id="bb-plush-halo"'), shape + '/' + state + ' has halo');
+      assert.ok(!svg.includes('undefined') && !svg.includes('NaN'));
+      assert.equal(svg, composeSvg({ ...defaults, texture: 'plush', shape, state }, options), shape + '/' + state + ' deterministic');
+      count++;
+    }
+    for (const reaction of Object.keys(reactions)) {
+      const svg = composeSvg({ ...defaults, texture: 'plush', shape }, { t: 0.5, reaction, p: 0.5 });
+      assertNoDuplicateAttributes(svg);
+      assert.ok(svg.includes('id="bb-plush-fur"'), shape + '/' + reaction + ' has fur');
+      assert.ok(!svg.includes('undefined') && !svg.includes('NaN'));
+      count++;
+    }
+  }
+  assert.equal(count, Object.keys(shapes).length * (Object.keys(states).length + Object.keys(reactions).length));
 });
 
 test('eye and mouth colours can be customised independently', () => {
