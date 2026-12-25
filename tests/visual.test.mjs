@@ -435,6 +435,11 @@ test('plush renders felt pads, textured volume, fuzzy halo and contrast on dark 
       }
       if (item.kind === 'plush-light') {
         assert.ok(cream(px(197, 191)), item.label + ' cream felt eye on light bg: ' + px(197, 191));
+        // Cheeky blush is a clean warm rosy tone, not a grey-purple smudge over teal.
+        const blush = px(167, 238);
+        const tealBody = px(256, 260);
+        assert.ok(blush[0] > tealBody[0] + 60 && blush[0] > blush[1] + 20 && blush[2] > 140,
+          item.label + ' cheeky blush should be clean rosy on teal: ' + blush);
         // No dark outline around the silhouette on a light backdrop: the edge ring stays light and coloured.
         let edgeX = -1;
         for (let sx = 0; sx < 256; sx++) {
@@ -494,7 +499,7 @@ test('plush exports at 1024 px with felt eyes, volume and full framing', { skip:
       eyeColor: 'auto', mouthColor: 'auto', background: 'noite', size: 1024
     };
     const svg = composeSvg(settings, { t: 0 });
-    assert.ok(Buffer.byteLength(svg) < 300 * 1024, 'plush cloud export should stay compact: ' + Buffer.byteLength(svg));
+    assert.ok(Buffer.byteLength(svg) < 400 * 1024, 'plush cloud export should stay compact: ' + Buffer.byteLength(svg));
     assert.ok(svg.includes('width="1024" height="1024"'));
     const html = '<!doctype html><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:#000}' +
       'img{display:block;width:1024px;height:1024px}</style>' +

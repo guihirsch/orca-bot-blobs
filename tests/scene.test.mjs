@@ -8,6 +8,7 @@ import {
 
 const INK = '#0D1828';
 const CREAM = '#F7F1E6';
+const PLUSH_CREAM = '#F2EADB';
 const PASTELS = ['#60CC8B', '#F06BA6', '#F29B47', '#8D68F4', '#57BFAD', '#EE7648'];
 
 function assertNoDuplicateAttributes(svg) {
@@ -190,14 +191,15 @@ test('every texture renders a distinct finish and rejects unknown textures', () 
   assert.ok(darkSoft.includes(`fill="${CREAM}"`), 'soft auto face uses cream on dark bodies');
   assert.ok(faceContrast({ ...defaults, color: '#0B1524' }).eye >= 4.5);
 
-  for (const id of ['bb-plush-halo', 'bb-plush-undercoat', 'bb-plush-fur', 'bb-plush-shadow', 'bb-plush-tips', 'bb-plush-glint', 'bb-plush-edge']) {
+  for (const id of ['bb-plush-halo', 'bb-plush-undercoat', 'bb-plush-fur', 'bb-plush-micro', 'bb-plush-shadow', 'bb-plush-tips', 'bb-plush-glint', 'bb-plush-edge']) {
     assert.ok(rendered.plush.includes('id="' + id + '"'), 'plush should carry layer ' + id);
   }
   for (const def of ['plushFur', 'plushFurLight', 'plushFurDark', 'plushTip', 'plushGlint', 'plushHalo', 'plushRoot',
-    'plushFelt', 'plushGrain', 'plushGrainPad', 'plushPadShade', 'plushPadShadow', 'plushPadFuzz']) {
+    'plushFelt', 'plushGrain', 'plushGrainPad', 'plushPadShade', 'plushPadShadeDark', 'plushBounce',
+    'plushBlush', 'plushBlushBlur', 'plushPadShadow', 'plushPadFuzz']) {
     assert.ok(rendered.plush.includes('id="' + def + '"'), 'plush should carry definition ' + def);
   }
-  assert.ok(rendered.plush.includes(`fill="${CREAM}"`), 'colourful plush bodies use cream felt eyes');
+  assert.ok(rendered.plush.includes(`fill="${PLUSH_CREAM}"`), 'colourful plush bodies use warm cream felt eyes');
   assert.ok(composeSvg({ ...defaults, texture: 'plush', color: '#B9E937' }).includes('fill="#1E2836"'),
     'very light plush bodies use dark ink eyes');
   assert.ok(rendered.glass.includes('stop-opacity="0.72"'));
@@ -208,47 +210,56 @@ test('every texture renders a distinct finish and rejects unknown textures', () 
   assert.throws(() => composeSvg({ ...defaults, texture: 'veludo' }));
 });
 
-test('plush builds a dense brushed felt coat, fuzzy halo and feather-light animation frames', () => {
+test('plush builds a dense brushed felt coat, crimped microfibres, fuzzy halo and feather-light frames', () => {
   const settings = { ...defaults, texture: 'plush', shape: 'cloud', color: '#F06BA6' };
   const svg = composeSvg(settings, { t: 0.4 });
   const layer = id => (svg.match(new RegExp('<g id="' + id + '"[\\s\\S]*?</g>')) || [''])[0];
   const subpaths = text => (text.match(/M/g) || []).length;
   const fur = layer('bb-plush-fur');
+  const micro = layer('bb-plush-micro');
   const halo = layer('bb-plush-halo');
   const tips = layer('bb-plush-tips');
   const edge = layer('bb-plush-edge');
   const undercoat = layer('bb-plush-undercoat');
   const glint = layer('bb-plush-glint');
 
-  assert.ok(subpaths(fur) > 2500, 'main coat should carry thousands of strands: ' + subpaths(fur));
-  assert.ok(subpaths(halo) > 1400, 'felted halo should be dense: ' + subpaths(halo));
+  assert.ok(subpaths(fur) > 1500, 'main coat should carry many brushed strands: ' + subpaths(fur));
+  assert.ok(subpaths(micro) > 1700, 'crimped microfibre layer should be dense: ' + subpaths(micro));
+  assert.ok(subpaths(halo) > 1600, 'felted halo should be dense: ' + subpaths(halo));
   assert.ok(subpaths(edge) > 250, 'edge fringe should soften the silhouette: ' + subpaths(edge));
   assert.ok(subpaths(undercoat) > 250, 'dark undercoat should be present: ' + subpaths(undercoat));
-  assert.ok(subpaths(tips) > 1000, 'light tips should be plentiful: ' + subpaths(tips));
-  assert.ok(subpaths(glint) > 300, 'top-left glints should exist: ' + subpaths(glint));
+  assert.ok(subpaths(tips) > 500, 'light tips should be plentiful: ' + subpaths(tips));
+  assert.ok(subpaths(glint) > 80, 'top-left glints should be restrained but present: ' + subpaths(glint));
   assert.ok((fur.match(/<path /g) || []).length >= 12, 'fur is grouped into tone/width paths');
+  assert.ok((micro.match(/<path /g) || []).length >= 12, 'microfibres are grouped into tone/width paths');
   assert.ok(fur.includes('url(#plushFurLight)') && fur.includes('url(#plushFurDark)') && fur.includes('url(#plushFur)'),
     'fur mixes light, mid and dark gradients');
+  assert.ok(micro.includes('url(#plushFurLight)') && micro.includes('url(#plushFurDark)') && micro.includes('url(#plushFur)'),
+    'microfibres mix light, mid and dark tones');
   assert.ok(tips.includes('url(#plushTip)') && glint.includes('url(#plushGlint)') && halo.includes('url(#plushHalo)'));
 
   const widthsOf = text => [...text.matchAll(/stroke-width="([0-9.]+)"/g)].map(m => Number(m[1]));
   const furWidths = widthsOf(fur);
+  const microWidths = widthsOf(micro);
   const haloWidths = widthsOf(halo);
   assert.ok(Math.max(...furWidths) <= 1.6, 'fur strokes stay fine: ' + Math.max(...furWidths));
   assert.ok(Math.min(...furWidths) <= 0.55, 'fur includes subpixel strands');
-  assert.ok(Math.max(...haloWidths) <= 1.05, 'halo fuzz stays fine: ' + Math.max(...haloWidths));
-  assert.ok(Math.max(...widthsOf(tips)) <= 0.9, 'tips stay hair-thin');
-  assert.ok(Math.max(...widthsOf(edge)) <= 0.75, 'edge fuzz stays hair-thin');
+  assert.ok(Math.max(...microWidths) <= 0.8, 'microfibres stay finer than main strands: ' + Math.max(...microWidths));
+  assert.ok(Math.min(...microWidths) <= 0.45, 'microfibres reach subpixel widths');
+  assert.ok(Math.max(...haloWidths) <= 0.85, 'halo fuzz stays hair-thin: ' + Math.max(...haloWidths));
+  assert.ok(Math.max(...widthsOf(tips)) <= 0.85, 'tips stay hair-thin');
+  assert.ok(Math.max(...widthsOf(edge)) <= 0.65, 'edge fuzz stays hair-thin');
 
   assert.ok(svg.includes('fill="url(#plushFelt)"'), 'matted felt nap pattern is applied');
   assert.ok(svg.includes('fill="url(#plushTop)"') && svg.includes('fill="url(#plushBottom)"'), 'plush keeps light and shade overlays');
+  assert.ok(svg.includes('fill="url(#plushBounce)"'), 'plush keeps a soft bottom bounce');
   assert.ok(svg.includes('stroke="url(#plushHalo)"'), 'halo fuzz uses the body-aware halo gradient');
   assert.ok(!svg.includes('plushCurls'), 'old curly yarn texture is gone');
   assert.equal(composeSvg(settings, { t: 0.4 }), svg, 'plush output is deterministic');
 
   for (const shape of Object.keys(shapes)) {
     const full = composeSvg({ ...defaults, texture: 'plush', shape, color: '#60CC8B' }, { t: 0.6 });
-    assert.ok(Buffer.byteLength(full) < 350 * 1024, shape + ' plush svg exceeds budget: ' + Buffer.byteLength(full));
+    assert.ok(Buffer.byteLength(full) < 420 * 1024, shape + ' plush svg exceeds budget: ' + Buffer.byteLength(full));
     assertNoDuplicateAttributes(full);
   }
 
@@ -277,16 +288,26 @@ test('plush face uses soft felt pads, stitched thread and no dotted rings or yar
   assert.ok(!frames.classic.face.includes('<rect '), 'classic eyes are not hard rects');
   assert.ok(frames.bean.face.includes('<rect '), 'bean eyes are felt capsule pads');
   assert.ok(frames.pixel.face.includes('<rect '), 'pixel eyes are rounded felt pads');
-  assert.ok(frames.cheeky.face.includes('url(#plushBlush)'), 'cheeky blush is a soft felt gradient');
+  assert.ok(frames.cheeky.face.includes('url(#plushBlush)') && frames.cheeky.face.includes('url(#plushBlushBlur)'),
+    'cheeky blush is a soft blurred rosy felt gradient');
   assert.ok(frames.cheeky.face.includes('stroke-width="8"') || frames.cheeky.face.includes('stroke-width="7.5"') ||
     frames.cheeky.face.includes('stroke-width="6.5"'), 'cheeky brows are stitched thread');
   assert.ok(frames.cheeky.face.includes('opacity="0.2"'), 'stitched thread has a soft halo stroke');
   const openFace = frames.classic.face;
   assert.doesNotMatch(openFace, /plushFur|M 2 2/);
+  // Light felt pads get a diffuse tinted lift; dark custom pads stay matte with no white highlight.
+  assert.ok(openFace.includes('opacity="0.34"') && openFace.includes('fill="#F4EDE1"'), 'plush light pads use a soft tinted lift');
+  const darkPad = composeFrame({
+    ...defaults, texture: 'plush', faceStyle: 'pixel', eyeColor: '#241640', mouthColor: '#241640'
+  }, { t: 0.5 });
+  assert.ok(darkPad.face.includes('url(#plushPadShadeDark)'), 'dark felt pads use a matte shade only');
+  assert.ok(!darkPad.face.includes('url(#plushPadShade)'), 'dark felt pads avoid the light-pad sheen');
+  assert.ok(!darkPad.face.includes('#FFFFFF'), 'dark felt pads have no white highlight');
+  assert.ok(!darkPad.face.includes('opacity="0.34"'), 'dark felt pads skip the tinted lift');
 
   // Closed / sleeping eyes are soft stitched arcs, not pads with rings.
   const sleeping = composeFrame({ ...settings, faceStyle: 'classic', state: 'sleeping' }, { t: 0.4 });
-  assert.ok(sleeping.face.includes('stroke="#F7F1E6"'));
+  assert.ok(sleeping.face.includes(`stroke="${PLUSH_CREAM}"`));
   assert.ok(sleeping.face.includes('stroke-width="15.5"'), 'closed eyes carry the soft stitched halo');
   assert.ok(sleeping.face.includes('url(#plushGrainPad)'), 'sleeping mouth is a small felt pad');
   const beanSleeping = composeFrame({ ...settings, faceStyle: 'bean', state: 'sleeping' }, { t: 0.4 });
@@ -335,7 +356,7 @@ test('plush face uses soft felt pads, stitched thread and no dotted rings or yar
     }
   }
   // Eye colours still follow the automatic contrast rule.
-  assert.deepEqual(faceColors({ ...defaults, texture: 'plush', color: '#60CC8B' }), { eye: CREAM, mouth: CREAM });
+  assert.deepEqual(faceColors({ ...defaults, texture: 'plush', color: '#60CC8B' }), { eye: PLUSH_CREAM, mouth: PLUSH_CREAM });
   assert.deepEqual(faceColors({ ...defaults, texture: 'plush', color: '#B9E937' }), { eye: '#1E2836', mouth: '#1E2836' });
   assert.ok(faceContrast({ ...defaults, texture: 'plush', color: '#B9E937' }).eye >= 4.5, 'light plush bodies keep strong ink contrast');
   assert.ok(faceContrast({ ...defaults, texture: 'plush', color: '#0B1524' }).eye >= 4.5, 'dark plush bodies keep strong cream contrast');
@@ -394,8 +415,8 @@ test('eye and mouth colours can be customised independently', () => {
   assert.deepEqual(faceColors(defaults), { eye: INK, mouth: INK });
   assert.deepEqual(faceColors({ ...defaults, texture: 'soft', color: '#60CC8B' }), { eye: INK, mouth: INK });
   assert.deepEqual(faceColors({ ...defaults, texture: 'soft', color: '#0B1524' }), { eye: CREAM, mouth: CREAM });
-  assert.deepEqual(faceColors({ ...defaults, texture: 'plush' }), { eye: CREAM, mouth: CREAM });
-  assert.deepEqual(faceColors({ ...defaults, texture: 'plush', eyeColor: '#123456' }), { eye: '#123456', mouth: CREAM });
+  assert.deepEqual(faceColors({ ...defaults, texture: 'plush' }), { eye: PLUSH_CREAM, mouth: PLUSH_CREAM });
+  assert.deepEqual(faceColors({ ...defaults, texture: 'plush', eyeColor: '#123456' }), { eye: '#123456', mouth: PLUSH_CREAM });
   assert.deepEqual(faceColors({ ...defaults, texture: 'plush', color: '#B9E937' }), { eye: '#1E2836', mouth: '#1E2836' });
   assert.deepEqual(faceColors({ ...defaults, texture: 'glass' }), { eye: '#152232', mouth: '#152232' });
   for (const color of PASTELS) {

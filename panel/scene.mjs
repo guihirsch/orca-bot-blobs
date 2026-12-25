@@ -305,6 +305,7 @@ const PARTY_COLORS = ['#FF5C93', '#FFD166', '#4ADE80', '#38BDF8', '#A78BFA', '#F
 const INK = '#1E2836';
 const SOFT_INK = '#0D1828';
 const CREAM_INK = '#F7F1E6';
+const PLUSH_CREAM_INK = '#F2EADB';
 const SHAPE_FACE_DY = { ghost: -58, triangle: -48, clover: -12 };
 
 const TEXTURE_PARAMS = {
@@ -319,9 +320,9 @@ const TEXTURE_PARAMS = {
     stops: [[0, 'light'], [0.26, 'mid'], [0.58, 'base'], [0.88, 'deep'], [1, 'deeper']]
   },
   plush: {
-    shadow: 0.34, halo: [0.18, 0.05], light: 0.2, mid: 0.08, deep: 0.3, deeper: 0.46, rim: 0.36,
-    sheen: [0.18, 0.03], rimGlow: [0.22, 0.07], rimStroke: [0, 0, 0],
-    stops: [[0, 'light'], [0.28, 'mid'], [0.55, 'base'], [0.82, 'deep'], [1, 'deeper']]
+    shadow: 0.36, halo: [0.18, 0.05], light: 0.24, mid: 0.1, deep: 0.38, deeper: 0.56, rim: 0.44,
+    sheen: [0.16, 0.03], rimGlow: [0.22, 0.07], rimStroke: [0, 0, 0],
+    stops: [[0, 'light'], [0.22, 'mid'], [0.5, 'base'], [0.8, 'deep'], [1, 'deeper']]
   },
   glass: {
     shadow: 0.26, halo: [0.42, 0.18], light: 0.8, mid: 0.4, deep: 0.3, deeper: 0.5, rim: 0.72,
@@ -765,17 +766,18 @@ function buildPlushFur(shape) {
     perimeter += Math.hypot(q[0] - p[0], q[1] - p[1]);
   }
 
-  const fur = plushToneShop([0.5, 0.78, 1.15, 1.55], [0.4, 0.62]);
-  const tips = plushShop([0.42, 0.6, 0.85], [0.45, 0.68]);
-  const shadow = plushShop([1.0, 1.4], [0.22, 0.32]);
-  const glint = plushShop([0.42, 0.6], [0.45, 0.68]);
-  const undercoat = plushShop([1.5, 1.9], [0.16, 0.24]);
-  const halo = plushShop([0.48, 0.7, 0.98], [0.4, 0.62]);
-  const guard = plushShop([0.72, 0.95], [0.38, 0.54]);
-  const front = plushShop([0.46, 0.72], [0.4, 0.6]);
+  const fur = plushToneShop([0.46, 0.72, 1.05, 1.4], [0.38, 0.6]);
+  const micro = plushToneShop([0.42, 0.58, 0.76], [0.36, 0.52]);
+  const tips = plushShop([0.4, 0.55, 0.78], [0.38, 0.58]);
+  const shadow = plushShop([1.0, 1.4], [0.24, 0.36]);
+  const glint = plushShop([0.42, 0.58], [0.32, 0.46]);
+  const undercoat = plushShop([1.5, 1.9], [0.2, 0.3]);
+  const halo = plushShop([0.42, 0.58, 0.76], [0.3, 0.52]);
+  const guard = plushShop([0.56, 0.76], [0.28, 0.42]);
+  const front = plushShop([0.4, 0.6], [0.3, 0.48]);
 
-  // Main coat: jittered grid so coverage is even and clump-free.
-  const spacing = 9.6;
+  // Main coat: short brushed fibres from the crown, with a little wave.
+  const spacing = 10.7;
   let row = 0;
   for (let gy = minY + spacing * 0.5; gy < maxY; gy += spacing, row++) {
     const shift = (row & 1) * spacing * 0.5;
@@ -786,48 +788,48 @@ function buildPlushFur(shape) {
       const edgeDist = distanceToOutline(edge, cellX, cellY);
       if (edgeDist < 2.2) continue;
       const roll = rnd();
-      const count = roll < 0.52 ? 2 : roll < 0.9 ? 1 : 0;
+      const count = roll < 0.45 ? 2 : roll < 0.82 ? 1 : 0;
       for (let k = 0; k < count; k++) {
-        const sx = cellX + (rnd() - 0.5) * 3.6;
-        const sy = cellY + (rnd() - 0.5) * 3.6;
+        const sx = cellX + (rnd() - 0.5) * 3.8;
+        const sy = cellY + (rnd() - 0.5) * 3.8;
         const [fx, fy] = plushFlow(sx, sy);
-        const jitter = (rnd() - 0.5) * 0.42;
+        const jitter = (rnd() - 0.5) * 0.48;
         const cj = Math.cos(jitter), sj = Math.sin(jitter);
         const dx = fx * cj - fy * sj;
         const dy = fx * sj + fy * cj;
         const light = clamp01(0.56 - (sx * 0.72 + sy * 0.7) / 520);
-        const wanted = 11 + Math.pow(rnd(), 1.45) * 24;
-        const len = Math.min(wanted, Math.max(8, edgeDist * (0.68 + rnd() * 0.48)));
-        const bend = (rnd() - 0.5) * len * 0.36;
-        const crimp = (rnd() - 0.5) * len * 0.17;
-        const split = rnd() < 0.4;
+        const wanted = 8 + Math.pow(rnd(), 1.45) * 17;
+        const len = Math.min(wanted, Math.max(6.5, edgeDist * (0.64 + rnd() * 0.44)));
+        const bend = (rnd() - 0.5) * len * 0.4;
+        const crimp = (rnd() - 0.5) * len * 0.24;
+        const split = rnd() < 0.46;
         const segments = strandSegments(sx, sy, dx, dy, len, bend, crimp, split);
 
         const widthPick = rnd();
-        const widthIndex = widthPick < 0.45 ? 0 : widthPick < 0.8 ? 1 : widthPick < 0.96 ? 2 : 3;
+        const widthIndex = widthPick < 0.48 ? 0 : widthPick < 0.82 ? 1 : widthPick < 0.97 ? 2 : 3;
         const opIndex = rnd() < 0.55 ? 0 : 1;
         const tonePick = rnd();
-        const toneIndex = tonePick < 0.28 ? 2 : tonePick < 0.72 ? 1 : 0;
+        const toneIndex = tonePick < 0.3 ? 2 : tonePick < 0.72 ? 1 : 0;
         fur[((widthIndex * 2) + opIndex) * 3 + toneIndex].parts.push(segmentsPath(segments));
 
-        if (len > 9 && rnd() < 0.29 + 0.27 * light) {
-          const t0 = split ? 0.22 + rnd() * 0.13 : 0.55 + rnd() * 0.13;
+        if (len > 8 && rnd() < 0.21 + 0.22 * light) {
+          const t0 = split ? 0.32 + rnd() * 0.14 : 0.64 + rnd() * 0.12;
           const tipW = rnd() < 0.5 ? 0 : rnd() < 0.86 ? 1 : 2;
           const tipOp = rnd() < 0.55 ? 0 : 1;
           tips[tipW * 2 + tipOp].parts.push(tipSubpath(segments, t0));
         }
 
-        if (rnd() < 0.025 + 0.24 * Math.pow(light, 1.6)) {
+        if (rnd() < 0.012 + 0.13 * Math.pow(light, 1.8)) {
           const glintSegs = strandSegments(
             sx + (rnd() - 0.5) * 2, sy + (rnd() - 0.5) * 2, dx, dy,
-            len * (0.38 + rnd() * 0.3), bend * 0.5, crimp * 0.6, false
+            len * (0.36 + rnd() * 0.28), bend * 0.5, crimp * 0.7, false
           );
           const glintW = rnd() < 0.55 ? 0 : 1;
           const glintOp = rnd() < 0.55 ? 0 : 1;
           glint[glintW * 2 + glintOp].parts.push(segmentsPath(glintSegs));
         }
 
-        if (rnd() < 0.02 + 0.15 * Math.pow(1 - light, 1.3)) {
+        if (rnd() < 0.045 + 0.25 * Math.pow(1 - light, 1.2)) {
           const shadowSegs = strandSegments(
             sx, sy, dx, dy, len * (0.75 + rnd() * 0.35), bend * 0.85, crimp, split
           );
@@ -839,8 +841,40 @@ function buildPlushFur(shape) {
     }
   }
 
+  // Dense crimped microfibres: short 4-12 px felted curls lying over the coat,
+  // giving the matte, velvety mass instead of a silky combed look.
+  const microSpacing = 6.8;
+  let microRow = 0;
+  for (let gy = minY + microSpacing * 0.5; gy < maxY; gy += microSpacing, microRow++) {
+    const shift = (microRow & 1) * microSpacing * 0.5;
+    for (let gx = minX + microSpacing * 0.5 + shift; gx < maxX; gx += microSpacing) {
+      const sx = gx + (rnd() - 0.5) * microSpacing * 0.96;
+      const sy = gy + (rnd() - 0.5) * microSpacing * 0.96;
+      if (!insidePolygon(edge, sx, sy)) continue;
+      if (rnd() < 0.42) continue;
+      const edgeDist = distanceToOutline(edge, sx, sy);
+      if (edgeDist < 1.5) continue;
+      const [fx, fy] = plushFlow(sx, sy);
+      const jitter = (rnd() - 0.5) * 1.55;
+      const cj = Math.cos(jitter), sj = Math.sin(jitter);
+      const dx = fx * cj - fy * sj;
+      const dy = fx * sj + fy * cj;
+      const wanted = 4.6 + Math.pow(rnd(), 1.35) * 11;
+      const len = Math.min(wanted, Math.max(3.8, edgeDist * 0.9 + 2));
+      const bend = (rnd() - 0.5) * len * 1;
+      const crimp = (rnd() - 0.5) * len * 0.75;
+      const segs = strandSegments(sx, sy, dx, dy, len, bend, crimp, rnd() < 0.52);
+      const widthPick = rnd();
+      const widthIndex = widthPick < 0.58 ? 0 : widthPick < 0.9 ? 1 : 2;
+      const opIndex = rnd() < 0.55 ? 0 : 1;
+      const tonePick = rnd();
+      const toneIndex = tonePick < 0.28 ? 2 : tonePick < 0.72 ? 1 : 0;
+      micro[((widthIndex * 2) + opIndex) * 3 + toneIndex].parts.push(segmentsPath(segs));
+    }
+  }
+
   // Dark undercoat: coarser, wider, short fibres that show between the strands.
-  const underSpacing = 17;
+  const underSpacing = 16.2;
   let underRow = 0;
   for (let gy = minY + underSpacing * 0.5; gy < maxY; gy += underSpacing, underRow++) {
     const shift = (underRow & 1) * underSpacing * 0.5;
@@ -848,25 +882,25 @@ function buildPlushFur(shape) {
       const sx = gx + (rnd() - 0.5) * underSpacing * 0.9;
       const sy = gy + (rnd() - 0.5) * underSpacing * 0.9;
       if (!insidePolygon(edge, sx, sy)) continue;
-      if (rnd() > 0.45) continue;
+      if (rnd() > 0.52) continue;
       const edgeDist = distanceToOutline(edge, sx, sy);
       if (edgeDist < 2) continue;
       const [fx, fy] = plushFlow(sx, sy);
-      const jitter = (rnd() - 0.5) * 0.44;
+      const jitter = (rnd() - 0.5) * 0.46;
       const cj = Math.cos(jitter), sj = Math.sin(jitter);
       const dx = fx * cj - fy * sj;
       const dy = fx * sj + fy * cj;
-      const len = Math.min(12 + rnd() * 10, Math.max(7, edgeDist * (0.7 + rnd() * 0.45)));
-      const bend = (rnd() - 0.5) * len * 0.42;
-      const segs = strandSegments(sx, sy, dx, dy, len, bend, (rnd() - 0.5) * len * 0.2, rnd() < 0.4);
+      const len = Math.min(10 + rnd() * 8, Math.max(6, edgeDist * (0.68 + rnd() * 0.42)));
+      const bend = (rnd() - 0.5) * len * 0.5;
+      const segs = strandSegments(sx, sy, dx, dy, len, bend, (rnd() - 0.5) * len * 0.24, rnd() < 0.42);
       const wIndex = rnd() < 0.55 ? 0 : 1;
       const opIndex = rnd() < 0.55 ? 0 : 1;
       undercoat[wIndex * 2 + opIndex].parts.push(segmentsPath(segs));
     }
   }
 
-  // Felted halo: dense short fuzz leaving the silhouette, plus sparse guard hairs.
-  const haloCount = Math.round(perimeter / 1.65);
+  // Felted halo: dense, short, curly fuzz leaving the silhouette; no long spikes.
+  const haloCount = Math.round(perimeter / 1.48);
   const haloPoints = resampleOutline(edge, haloCount);
   for (let i = 0; i < haloPoints.length; i++) {
     const p = haloPoints[i];
@@ -889,44 +923,44 @@ function buildPlushFur(shape) {
       const uy0 = baseDx * sl + baseDy * cl;
       const norm = Math.hypot(ux0, uy0) || 1;
       const ux = ux0 / norm, uy = uy0 / norm;
-      const len = (2.6 + Math.pow(rnd(), 1.35) * 6.8) * (0.95 + 0.4 * topness);
-      const bend = (rnd() - 0.5) * len * 0.9;
-      const inset = 1.2 + rnd() * 1.6;
+      const len = (1.7 + Math.pow(rnd(), 1.4) * 4.4) * (0.95 + 0.28 * topness);
+      const bend = (rnd() - 0.5) * len * 1.35;
+      const inset = 1 + rnd() * 1.5;
       const p0 = [p[0] - nx * inset, p[1] - ny * inset];
       const p2 = [p0[0] + ux * len - uy * bend, p0[1] + uy * len + ux * bend];
       const c = [
-        p0[0] + ux * len * 0.55 - uy * bend * 0.7,
-        p0[1] + uy * len * 0.55 + ux * bend * 0.7
+        p0[0] + ux * len * 0.55 - uy * bend * 0.8,
+        p0[1] + uy * len * 0.55 + ux * bend * 0.8
       ];
       const wPick = rnd();
-      const wIndex = wPick < 0.5 ? 0 : wPick < 0.85 ? 1 : 2;
+      const wIndex = wPick < 0.55 ? 0 : wPick < 0.9 ? 1 : 2;
       const opIndex = rnd() < 0.55 ? 0 : 1;
       halo[wIndex * 2 + opIndex].parts.push(quadSubpath(p0, c, p2));
     }
-    if (rnd() < 0.26) {
-      const lean = (rnd() - 0.5) * 1.15;
+    if (rnd() < 0.12) {
+      const lean = (rnd() - 0.5) * 1.4;
       const cl = Math.cos(lean), sl = Math.sin(lean);
       const ux0 = baseDx * cl - baseDy * sl;
       const uy0 = baseDx * sl + baseDy * cl;
       const norm = Math.hypot(ux0, uy0) || 1;
       const ux = ux0 / norm, uy = uy0 / norm;
-      const len = (5 + rnd() * 4.5) * (0.9 + 0.32 * topness);
-      const bend = (rnd() - 0.5) * len * 1;
-      const inset = 2 + rnd() * 1.8;
+      const len = (3 + rnd() * 3) * (0.9 + 0.22 * topness);
+      const bend = (rnd() - 0.5) * len * 1.45;
+      const inset = 1.6 + rnd() * 1.6;
       const p0 = [p[0] - nx * inset, p[1] - ny * inset];
       const p2 = [p0[0] + ux * len - uy * bend, p0[1] + uy * len + ux * bend];
       const c = [
-        p0[0] + ux * len * 0.5 - uy * bend * 0.75,
-        p0[1] + uy * len * 0.5 + ux * bend * 0.65
+        p0[0] + ux * len * 0.5 - uy * bend * 0.8,
+        p0[1] + uy * len * 0.5 + ux * bend * 0.7
       ];
-      const wIndex = rnd() < 0.55 ? 0 : 1;
+      const wIndex = rnd() < 0.6 ? 0 : 1;
       const opIndex = rnd() < 0.6 ? 0 : 1;
       guard[wIndex * 2 + opIndex].parts.push(quadSubpath(p0, c, p2));
     }
   }
 
-  // A light fringe over the silhouette edge, so the clip line never reads hard.
-  for (let i = 0; i < haloPoints.length; i += 2) {
+  // A short fringe over the silhouette edge, so the clip line never reads hard.
+  for (let i = 0; i < haloPoints.length; i += 3) {
     const p = haloPoints[i];
     const prev = haloPoints[(i + haloPoints.length - 1) % haloPoints.length];
     const next = haloPoints[(i + 1) % haloPoints.length];
@@ -938,27 +972,28 @@ function buildPlushFur(shape) {
     const [fx, fy] = plushFlow(p[0], p[1]);
     let dx = nx * 0.78 + fx * 0.22;
     let dy = ny * 0.78 + fy * 0.22;
-    const lean = (rnd() - 0.5) * 1.1;
+    const lean = (rnd() - 0.5) * 1.25;
     const cl = Math.cos(lean), sl = Math.sin(lean);
     const ux0 = dx * cl - dy * sl;
     const uy0 = dx * sl + dy * cl;
     const norm = Math.hypot(ux0, uy0) || 1;
     const ux = ux0 / norm, uy = uy0 / norm;
-    const len = 1.4 + rnd() * 2.8;
-    const bend = (rnd() - 0.5) * len * 0.9;
+    const len = 1 + rnd() * 1.9;
+    const bend = (rnd() - 0.5) * len * 1.25;
     const p0 = [p[0] - nx * 0.3 - tx * (rnd() - 0.5) * 2, p[1] - ny * 0.3 - ty * (rnd() - 0.5) * 2];
     const p2 = [p0[0] + ux * len - uy * bend, p0[1] + uy * len + ux * bend];
     const c = [
-      p0[0] + ux * len * 0.55 - uy * bend * 0.7,
-      p0[1] + uy * len * 0.55 + ux * bend * 0.7
+      p0[0] + ux * len * 0.55 - uy * bend * 0.8,
+      p0[1] + uy * len * 0.55 + ux * bend * 0.8
     ];
-    const wIndex = rnd() < 0.6 ? 0 : 1;
+    const wIndex = rnd() < 0.62 ? 0 : 1;
     const opIndex = rnd() < 0.55 ? 0 : 1;
     front[wIndex * 2 + opIndex].parts.push(quadSubpath(p0, c, p2));
   }
 
   return {
     fur: finishShop(fur),
+    micro: finishShop(micro),
     tips: finishShop(tips),
     shadow: finishShop(shadow),
     glint: finishShop(glint),
@@ -1105,7 +1140,7 @@ function buildPlushFeltPattern(id, size, tufts, seed, rotate) {
     '" patternUnits="userSpaceOnUse" patternTransform="rotate(' + rotate + ')">' + body + '</pattern>';
 }
 
-const PLUSH_FELT = buildPlushFeltPattern('plushFelt', 138, 70, 0x4D2B, -13);
+const PLUSH_FELT = buildPlushFeltPattern('plushFelt', 138, 60, 0x4D2B, -13);
 
 function buildPlushPadGrain(id, size, specks, seed, rotate) {
   const rnd = mulberry32(seed);
@@ -1114,16 +1149,34 @@ function buildPlushPadGrain(id, size, specks, seed, rotate) {
     const x = 1 + rnd() * (size - 2);
     const y = 1 + rnd() * (size - 2);
     const white = rnd() < 0.55;
-    const r = 0.22 + Math.pow(rnd(), 2) * 0.5;
-    const op = white ? 0.05 + rnd() * 0.08 : 0.03 + rnd() * 0.055;
+    const r = 0.28 + Math.pow(rnd(), 2) * 0.62;
+    const op = white ? 0.065 + rnd() * 0.1 : 0.04 + rnd() * 0.075;
     body += '<circle cx="' + fmt(x) + '" cy="' + fmt(y) + '" r="' + fmt(r) + '" fill="' +
       (white ? '#FFFFFF' : '#000000') + '" opacity="' + fmt(op) + '"/>';
+  }
+  for (let i = 0; i < Math.round(size * 0.36); i++) {
+    const x = 2 + rnd() * (size - 4);
+    const y = 2 + rnd() * (size - 4);
+    const angle = rnd() * Math.PI;
+    const len = 1.4 + rnd() * 2.4;
+    const bow = (rnd() - 0.5) * len * 1.1;
+    const dx = Math.cos(angle), dy = Math.sin(angle);
+    const px = -dy, py = dx;
+    const x1 = x + dx * len * 0.5 + px * bow;
+    const y1 = y + dy * len * 0.5 + py * bow;
+    const x2 = x + dx * len + px * bow * 0.4;
+    const y2 = y + dy * len + py * bow * 0.4;
+    const white = rnd() < 0.52;
+    body += '<path d="M' + furSeq([x, y]) + 'q' + furSeq([x1 - x, y1 - y, x2 - x1, y2 - y1]) +
+      '" fill="none" stroke="' + (white ? '#FFFFFF' : '#000000') + '" stroke-width="' +
+      fmt(0.45 + rnd() * 0.35) + '" stroke-linecap="round" opacity="' +
+      fmt(white ? 0.07 + rnd() * 0.1 : 0.045 + rnd() * 0.07) + '"/>';
   }
   return '<pattern id="' + id + '" width="' + size + '" height="' + size +
     '" patternUnits="userSpaceOnUse" patternTransform="rotate(' + rotate + ')">' + body + '</pattern>';
 }
 
-const PLUSH_PAD_GRAIN = buildPlushPadGrain('plushGrainPad', 38, 42, 0x7C21, 13);
+const PLUSH_PAD_GRAIN = buildPlushPadGrain('plushGrainPad', 44, 58, 0x7C21, 13);
 
 const SPIRAL = (() => {
   const points = [];
@@ -1206,31 +1259,33 @@ function padTag(style, cx, cy, rx, ry, attrs) {
 }
 
 function feltPad(style, cx, cy, rx, ry, f, opts = {}) {
-  const expand = opts.fuzz ?? 1.8;
-  const shadowDy = opts.shadowDy ?? 8;
+  const expand = opts.fuzz ?? 2.2;
+  const shadowDy = opts.shadowDy ?? 8.5;
   const shadow = opts.shadow === false ? '' :
-    padTag(style, cx, cy + shadowDy, rx + 2, ry + 2,
+    padTag(style, cx, cy + shadowDy, rx + 2.5, ry + 2.5,
       'fill="' + f.shadow + '" opacity="0.4" filter="url(#plushPadShadow)"');
   const fuzz = padTag(style, cx, cy, rx + expand, ry + expand,
-    'fill="' + f.fill + '" stroke="' + f.fill + '" stroke-width="' + fmt(expand * 2.4) +
-    '" opacity="0.48" filter="url(#plushPadFuzz)"');
+    'fill="' + f.fill + '" stroke="' + f.fill + '" stroke-width="' + fmt(expand * 3) +
+    '" opacity="0.5" filter="url(#plushPadFuzz)"');
   const base = padTag(style, cx, cy, rx, ry,
-    'fill="' + f.fill + '" stroke="' + f.stroke + '" stroke-width="1.2" stroke-opacity="0.45"');
-  const shade = padTag(style, cx, cy, rx, ry, 'fill="url(#plushPadShade)"');
-  const grain = padTag(style, cx, cy, rx, ry, 'fill="url(#plushGrainPad)" opacity="0.7"');
-  const hl = '<ellipse cx="' + fmt(cx - rx * 0.26) + '" cy="' + fmt(cy - ry * 0.32) +
-    '" rx="' + fmt(rx * 0.52) + '" ry="' + fmt(ry * 0.32) + '" fill="#FFFFFF" opacity="0.16"/>';
+    'fill="' + f.fill + '" stroke="' + f.stroke + '" stroke-width="0.9" stroke-opacity="0.32"');
+  const shade = padTag(style, cx, cy, rx, ry, 'fill="url(#' + f.shadeId + ')"');
+  const grain = padTag(style, cx, cy, rx, ry, 'fill="url(#plushGrainPad)" opacity="' + (f.dark ? '0.35' : '0.95') + '"');
+  const hl = f.dark ? '' :
+    '<ellipse cx="' + fmt(cx - rx * 0.22) + '" cy="' + fmt(cy - ry * 0.28) +
+    '" rx="' + fmt(rx * 0.58) + '" ry="' + fmt(ry * 0.4) + '" fill="' + f.lightTint +
+    '" opacity="0.34" filter="url(#plushPadFuzz)"/>';
   return '<g>' + shadow + fuzz + base + shade + grain + hl + '</g>';
 }
 
 function feltPathPad(d, f, tx, ty, scale) {
   return '<g transform="translate(' + fmt(tx) + ' ' + fmt(ty) + ') scale(' + fmt(scale) + ')">' +
     '<path d="' + d + '" transform="translate(0 5)" fill="' + f.shadow + '" opacity="0.4" filter="url(#plushPadShadow)"/>' +
-    '<path d="' + d + '" fill="' + f.fill + '" stroke="' + f.fill + '" stroke-width="6" stroke-linejoin="round" opacity="0.48" filter="url(#plushPadFuzz)"/>' +
-    '<path d="' + d + '" fill="' + f.fill + '" stroke="' + f.stroke + '" stroke-width="1.6" stroke-opacity="0.45"/>' +
-    '<path d="' + d + '" fill="url(#plushPadShade)"/>' +
-    '<path d="' + d + '" fill="url(#plushGrainPad)" opacity="0.7"/>' +
-    '<ellipse cx="-5" cy="-12" rx="8" ry="5" fill="#FFFFFF" opacity="0.16"/>' +
+    '<path d="' + d + '" fill="' + f.fill + '" stroke="' + f.fill + '" stroke-width="7" stroke-linejoin="round" opacity="0.5" filter="url(#plushPadFuzz)"/>' +
+    '<path d="' + d + '" fill="' + f.fill + '" stroke="' + f.stroke + '" stroke-width="1.2" stroke-opacity="0.32"/>' +
+    '<path d="' + d + '" fill="url(#' + f.shadeId + ')"/>' +
+    '<path d="' + d + '" fill="url(#plushGrainPad)" opacity="' + (f.dark ? '0.35' : '0.95') + '"/>' +
+    (f.dark ? '' : '<ellipse cx="-5" cy="-12" rx="9" ry="5" fill="' + f.lightTint + '" opacity="0.34" filter="url(#plushPadFuzz)"/>') +
     '</g>';
 }
 
@@ -1255,8 +1310,8 @@ function browMarkup(f, dy = 0) {
 function cheekBlush(f) {
   if (!f.blush) return '';
   if (f.felt) {
-    return '<ellipse cx="-118" cy="45" rx="36" ry="20" fill="url(#plushBlush)"/>' +
-      '<ellipse cx="118" cy="45" rx="36" ry="20" fill="url(#plushBlush)"/>';
+    return '<ellipse cx="-118" cy="46" rx="34" ry="18" fill="url(#plushBlush)" filter="url(#plushBlushBlur)"/>' +
+      '<ellipse cx="118" cy="46" rx="34" ry="18" fill="url(#plushBlush)" filter="url(#plushBlushBlur)"/>';
   }
   return '<ellipse cx="-120" cy="46" rx="30" ry="16" fill="#FF6B9A" opacity="0.3"/>' +
     '<ellipse cx="120" cy="46" rx="30" ry="16" fill="#FF6B9A" opacity="0.3"/>';
@@ -1278,7 +1333,7 @@ function eyesOpen(dx, dy, rx, ry, f) {
     const cy = DOTS_Y + dy * 0.6 + shift.y * 0.7;
     const squash = Math.max(0.22, Math.min(1, ry / 48));
     const draw = cx => f.felt
-      ? feltPad('dots', cx, cy, DOT_R * 1.04, DOT_R * squash * 1.04, f, { shadowDy: 5, fuzz: 1.3 })
+      ? feltPad('dots', cx, cy, DOT_R * 0.96, DOT_R * squash * 0.96, f, { shadowDy: 5, fuzz: 1.6 })
       : eyeSocket(cx, cy, DOT_R, DOT_R * squash, f) +
         eyeMarkup(cx, cy, DOT_R, DOT_R * squash, 'fill="' + f.fill + '"', style);
     return draw(cxL) + draw(cxR);
@@ -1287,8 +1342,8 @@ function eyesOpen(dx, dy, rx, ry, f) {
   else if (style === 'round') { rx *= 1.18; ry *= 0.9; }
   else if (style === 'cheeky') { rx *= 1.06; ry *= 0.94; }
   if (f.felt) {
-    if (style === 'bean') { rx *= 1.06; ry *= 1.06; }
-    else { rx *= 1.12; ry *= 1.1; }
+    rx *= 0.94;
+    ry *= 0.94;
   }
   const lx = EYE_L + dx + shift.x;
   const rxx = EYE_R + dx + shift.x;
@@ -1484,7 +1539,7 @@ function stateOverlay(state, t, accent, bob) {
 function autoFaceHex(texture, base) {
   const lum = luminance(base);
   if (texture === 'gloss' || texture === 'clay') return '#FFFFFF';
-  if (texture === 'plush') return lum <= 0.7 ? CREAM_INK : INK;
+  if (texture === 'plush') return lum <= 0.7 ? PLUSH_CREAM_INK : INK;
   if (texture === 'glass') return lum < 0.28 ? '#EAF6FF' : '#152232';
   if (texture === 'soft') return lum >= 0.3 ? SOFT_INK : CREAM_INK;
   return lum < 0.28 ? CREAM_INK : INK;
@@ -1617,16 +1672,19 @@ function softColors(base) {
 }
 
 function plushColors(base) {
+  const { h, s, l } = rgbToHsl(hexToRgb(base));
+  const tone = (lightness, satMul = 1) => hslToHex(h, clamp01(s * satMul), clamp01(lightness));
   return {
-    light: lighten(base, 0.2),
-    mid: lighten(base, 0.08),
-    deep: darken(base, 0.3),
-    deeper: darken(base, 0.46),
-    shade: darken(base, 0.58),
-    rim: lighten(base, 0.36),
-    tip: lighten(base, 0.54),
-    glint: lighten(base, 0.78),
-    halo: lighten(base, 0.18)
+    base: tone(l * 0.95, 1.05),
+    light: tone(l + (1 - l) * 0.24, 1.01),
+    mid: tone(l + (1 - l) * 0.1, 1.02),
+    deep: tone(l * 0.66, 1.08),
+    deeper: tone(l * 0.48, 1.12),
+    shade: tone(l * 0.36, 1.08),
+    rim: tone(l + (1 - l) * 0.44, 0.96),
+    tip: tone(l + (1 - l) * 0.58, 0.92),
+    glint: tone(l + (1 - l) * 0.82, 0.9),
+    halo: tone(l + (1 - l) * 0.2, 1.02)
   };
 }
 
@@ -1679,12 +1737,16 @@ function faceStylesFor(texture, base, settings, faceStyle) {
     if (!custom && (texture === 'gloss' || texture === 'clay')) {
       return { fill: 'url(#eyeFill)', stroke: '#FFFFFF', socket: null, face: faceStyle, blush: faceStyle === 'cheeky' };
     }
+    const dark = luminance(hex) < 0.5;
     return {
       fill: hex,
       stroke: hex,
       socket: null,
       felt,
-      shadow: felt ? darken(base, 0.62) : null,
+      dark,
+      shadow: felt ? darken(base, 0.64) : null,
+      shadeId: felt ? (dark ? 'plushPadShadeDark' : 'plushPadShade') : null,
+      lightTint: felt ? lighten(hex, dark ? 0.08 : 0.16) : null,
       soft: texture === 'soft',
       face: faceStyle,
       blush: faceStyle === 'cheeky'
@@ -1805,8 +1867,8 @@ function faceCore(state, reaction, p, t, f, fm) {
     if (f.felt) {
       const ink = luminance(f.fill) > 0.55 ? INK : CREAM_INK;
       const spiralF = { ...f, stroke: ink, fill: ink, felt: true };
-      const padRx = dots ? DOT_R * 1.1 : 34;
-      const padRy = dots ? DOT_R * 1.1 : 44;
+      const padRx = dots ? DOT_R * 1.04 : 32;
+      const padRy = dots ? DOT_R * 1.04 : 41;
       const spiralScale = dots ? 0.7 : 0.78;
       const spiral = threadPath(SPIRAL, spiralF, 12);
       return feltPad('dots', exL, ey, padRx, padRy, f) +
@@ -1922,7 +1984,7 @@ export function composeSvg(settings, options = {}) {
     : '';
 
   // ---- palette-driven gradients -------------------------------------------
-  const values = { light: cLight, mid: cMid, base, deep: cDeep, deeper: cDeeper };
+  const values = { light: cLight, mid: cMid, base: pl ? pl.base : base, deep: cDeep, deeper: cDeeper };
   const stopList = params.stops.map(([offset, key, alpha]) =>
     '<stop offset="' + offset + '" stop-color="' + values[key] + '"' +
     (alpha === undefined ? '' : ' stop-opacity="' + alpha + '"') + '/>').join('');
@@ -1940,72 +2002,87 @@ export function composeSvg(settings, options = {}) {
     textureDefs =
       '<linearGradient id="plushFur" gradientUnits="userSpaceOnUse" x1="-210" y1="-250" x2="200" y2="270">' +
         '<stop offset="0" stop-color="' + pl.light + '"/>' +
-        '<stop offset="0.4" stop-color="' + base + '"/>' +
-        '<stop offset="0.75" stop-color="' + pl.deep + '"/>' +
+        '<stop offset="0.38" stop-color="' + pl.base + '"/>' +
+        '<stop offset="0.74" stop-color="' + pl.deep + '"/>' +
         '<stop offset="1" stop-color="' + pl.deeper + '"/>' +
       '</linearGradient>' +
       '<linearGradient id="plushFurLight" gradientUnits="userSpaceOnUse" x1="-210" y1="-250" x2="200" y2="270">' +
-        '<stop offset="0" stop-color="' + pl.glint + '"/>' +
-        '<stop offset="0.38" stop-color="' + pl.tip + '"/>' +
-        '<stop offset="0.78" stop-color="' + pl.light + '"/>' +
-        '<stop offset="1" stop-color="' + base + '"/>' +
+        '<stop offset="0" stop-color="' + pl.tip + '"/>' +
+        '<stop offset="0.42" stop-color="' + pl.light + '"/>' +
+        '<stop offset="0.8" stop-color="' + pl.mid + '"/>' +
+        '<stop offset="1" stop-color="' + pl.deep + '"/>' +
       '</linearGradient>' +
       '<linearGradient id="plushFurDark" gradientUnits="userSpaceOnUse" x1="-210" y1="-250" x2="200" y2="270">' +
-        '<stop offset="0" stop-color="' + base + '"/>' +
+        '<stop offset="0" stop-color="' + pl.base + '"/>' +
         '<stop offset="0.45" stop-color="' + pl.deep + '"/>' +
         '<stop offset="1" stop-color="' + pl.deeper + '"/>' +
       '</linearGradient>' +
       '<linearGradient id="plushRoot" gradientUnits="userSpaceOnUse" x1="-210" y1="-250" x2="200" y2="270">' +
         '<stop offset="0" stop-color="' + pl.deep + '"/>' +
-        '<stop offset="0.55" stop-color="' + pl.deeper + '"/>' +
+        '<stop offset="0.5" stop-color="' + pl.deeper + '"/>' +
         '<stop offset="1" stop-color="' + pl.shade + '"/>' +
       '</linearGradient>' +
       '<linearGradient id="plushTip" gradientUnits="userSpaceOnUse" x1="-210" y1="-250" x2="180" y2="260">' +
         '<stop offset="0" stop-color="' + pl.tip + '"/>' +
-        '<stop offset="0.42" stop-color="' + pl.light + '"/>' +
+        '<stop offset="0.44" stop-color="' + pl.light + '"/>' +
         '<stop offset="0.78" stop-color="' + pl.mid + '"/>' +
-        '<stop offset="1" stop-color="' + base + '"/>' +
+        '<stop offset="1" stop-color="' + pl.base + '"/>' +
       '</linearGradient>' +
       '<linearGradient id="plushGlint" gradientUnits="userSpaceOnUse" x1="-230" y1="-260" x2="60" y2="120">' +
-        '<stop offset="0" stop-color="#FFFFFF"/>' +
-        '<stop offset="0.4" stop-color="' + pl.glint + '"/>' +
+        '<stop offset="0" stop-color="#FFF7E8"/>' +
+        '<stop offset="0.45" stop-color="' + pl.glint + '"/>' +
         '<stop offset="1" stop-color="' + pl.tip + '"/>' +
       '</linearGradient>' +
       '<linearGradient id="plushHalo" gradientUnits="userSpaceOnUse" x1="-200" y1="-250" x2="190" y2="260">' +
         '<stop offset="0" stop-color="' + pl.tip + '"/>' +
-        '<stop offset="0.4" stop-color="' + pl.light + '"/>' +
-        '<stop offset="0.72" stop-color="' + base + '"/>' +
+        '<stop offset="0.35" stop-color="' + pl.light + '"/>' +
+        '<stop offset="0.68" stop-color="' + pl.base + '"/>' +
         '<stop offset="1" stop-color="' + pl.deep + '"/>' +
       '</linearGradient>' +
-      '<radialGradient id="plushTop" cx="0.32" cy="0.22" r="0.72">' +
-        '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.17"/>' +
-        '<stop offset="0.45" stop-color="' + pl.light + '" stop-opacity="0.1"/>' +
+      '<radialGradient id="plushTop" cx="0.3" cy="0.2" r="0.82">' +
+        '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22"/>' +
+        '<stop offset="0.32" stop-color="' + pl.light + '" stop-opacity="0.15"/>' +
+        '<stop offset="0.66" stop-color="' + pl.light + '" stop-opacity="0.04"/>' +
         '<stop offset="1" stop-color="' + pl.light + '" stop-opacity="0"/>' +
       '</radialGradient>' +
-      '<linearGradient id="plushBottom" x1="0.2" y1="0.35" x2="0.75" y2="1">' +
+      '<linearGradient id="plushBottom" x1="0.18" y1="0.25" x2="0.78" y2="1">' +
         '<stop offset="0" stop-color="' + pl.deeper + '" stop-opacity="0"/>' +
-        '<stop offset="1" stop-color="' + pl.deeper + '" stop-opacity="0.4"/>' +
+        '<stop offset="0.45" stop-color="' + pl.deeper + '" stop-opacity="0.16"/>' +
+        '<stop offset="1" stop-color="' + pl.deeper + '" stop-opacity="0.54"/>' +
       '</linearGradient>' +
       '<linearGradient id="plushRimWash" gradientUnits="userSpaceOnUse" x1="-280" y1="-280" x2="280" y2="280">' +
-        '<stop offset="0" stop-color="' + pl.glint + '" stop-opacity="0.3"/>' +
+        '<stop offset="0" stop-color="' + pl.glint + '" stop-opacity="0.34"/>' +
         '<stop offset="0.35" stop-color="' + pl.light + '" stop-opacity="0.1"/>' +
-        '<stop offset="0.65" stop-color="' + pl.deep + '" stop-opacity="0"/>' +
-        '<stop offset="1" stop-color="' + pl.deeper + '" stop-opacity="0.26"/>' +
+        '<stop offset="0.58" stop-color="' + pl.deep + '" stop-opacity="0"/>' +
+        '<stop offset="1" stop-color="' + pl.deeper + '" stop-opacity="0.3"/>' +
       '</linearGradient>' +
-      '<linearGradient id="plushPadShade" x1="0.22" y1="0" x2="0.78" y2="1">' +
-        '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.26"/>' +
-        '<stop offset="0.4" stop-color="#FFFFFF" stop-opacity="0.02"/>' +
-        '<stop offset="0.62" stop-color="#5B3A22" stop-opacity="0.02"/>' +
-        '<stop offset="0.86" stop-color="#4A2D18" stop-opacity="0.19"/>' +
-        '<stop offset="1" stop-color="#2E1B0C" stop-opacity="0.34"/>' +
+      '<linearGradient id="plushBounce" x1="0.15" y1="0.2" x2="0.75" y2="1">' +
+        '<stop offset="0" stop-color="' + pl.rim + '" stop-opacity="0"/>' +
+        '<stop offset="0.55" stop-color="' + pl.rim + '" stop-opacity="0"/>' +
+        '<stop offset="0.82" stop-color="' + pl.rim + '" stop-opacity="0.04"/>' +
+        '<stop offset="1" stop-color="' + pl.rim + '" stop-opacity="0.16"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="plushPadShade" x1="0.2" y1="0" x2="0.78" y2="1">' +
+        '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.14"/>' +
+        '<stop offset="0.35" stop-color="#FFFFFF" stop-opacity="0"/>' +
+        '<stop offset="0.6" stop-color="#7A4E2E" stop-opacity="0"/>' +
+        '<stop offset="0.85" stop-color="#5A371D" stop-opacity="0.13"/>' +
+        '<stop offset="1" stop-color="#3B2412" stop-opacity="0.25"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="plushPadShadeDark" x1="0.2" y1="0" x2="0.78" y2="1">' +
+        '<stop offset="0" stop-color="#000000" stop-opacity="0"/>' +
+        '<stop offset="0.55" stop-color="#000000" stop-opacity="0"/>' +
+        '<stop offset="0.85" stop-color="#000000" stop-opacity="0.14"/>' +
+        '<stop offset="1" stop-color="#000000" stop-opacity="0.3"/>' +
       '</linearGradient>' +
       '<radialGradient id="plushBlush">' +
-        '<stop offset="0" stop-color="#FF6B9A" stop-opacity="0.46"/>' +
-        '<stop offset="0.55" stop-color="#FF6B9A" stop-opacity="0.27"/>' +
-        '<stop offset="1" stop-color="#FF6B9A" stop-opacity="0"/>' +
+        '<stop offset="0" stop-color="#FF8FA8" stop-opacity="0.84"/>' +
+        '<stop offset="0.55" stop-color="#FF91AA" stop-opacity="0.58"/>' +
+        '<stop offset="1" stop-color="#FF8FA6" stop-opacity="0"/>' +
       '</radialGradient>' +
-      '<filter id="plushPadShadow" x="-50%" y="-80%" width="200%" height="260%"><feGaussianBlur stdDeviation="4.5"/></filter>' +
-      '<filter id="plushPadFuzz" x="-35%" y="-45%" width="170%" height="190%"><feGaussianBlur stdDeviation="2.4"/></filter>' +
+      '<filter id="plushBlushBlur" x="-45%" y="-70%" width="190%" height="240%"><feGaussianBlur stdDeviation="3.2"/></filter>' +
+      '<filter id="plushPadShadow" x="-55%" y="-85%" width="210%" height="270%"><feGaussianBlur stdDeviation="5"/></filter>' +
+      '<filter id="plushPadFuzz" x="-40%" y="-50%" width="180%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>' +
       PLUSH_FELT + PLUSH_GRAIN + PLUSH_PAD_GRAIN;
   } else if (texture === 'clay') {
     textureDefs = CLAY_GRAIN;
@@ -2142,20 +2219,24 @@ export function composeSvg(settings, options = {}) {
         '" stroke-width="' + fmt(group.w) + '" opacity="' + fmt(group.op) + '"/>'
       : '').join('');
     back =
-      '<path d="' + shapeD + '" fill="none" stroke="url(#plushHalo)" stroke-width="13" opacity="0.1" stroke-linejoin="round"/>' +
-      '<path d="' + shapeD + '" fill="none" stroke="url(#plushHalo)" stroke-width="7" opacity="0.12" stroke-linejoin="round"/>' +
-      '<path d="' + shapeD + '" fill="none" stroke="url(#plushHalo)" stroke-width="3.5" opacity="0.15" stroke-linejoin="round"/>' +
+      '<path d="' + shapeD + '" fill="none" stroke="url(#plushHalo)" stroke-width="16" opacity="0.1" stroke-linejoin="round"/>' +
+      '<path d="' + shapeD + '" fill="none" stroke="url(#plushHalo)" stroke-width="9" opacity="0.12" stroke-linejoin="round"/>' +
+      '<path d="' + shapeD + '" fill="none" stroke="url(#plushHalo)" stroke-width="4.5" opacity="0.16" stroke-linejoin="round"/>' +
+      '<path d="' + shapeD + '" fill="none" stroke="url(#plushHalo)" stroke-width="2" opacity="0.18" stroke-linejoin="round"/>' +
       '<g id="bb-plush-halo" fill="none" stroke-linecap="round">' +
         furGroup('halo', fur.halo, 'url(#plushHalo)') +
         furGroup('guard', fur.guard, 'url(#plushHalo)') +
       '</g>' +
-      '<g transform="scale(1.012)"><path d="' + shapeD + '" fill="' + base + '" opacity="0.25"/></g>';
+      '<g transform="scale(1.012)"><path d="' + shapeD + '" fill="' + pl.base + '" opacity="0.25"/></g>';
     inside = shapePathTag('url(#bodyFill)') +
       '<g id="bb-plush-undercoat" fill="none" stroke-linecap="round">' +
         furGroup('undercoat', fur.undercoat, 'url(#plushRoot)') +
       '</g>' +
       '<g id="bb-plush-fur" fill="none" stroke-linecap="round">' +
         furGroup('fur', fur.fur, toneStroke) +
+      '</g>' +
+      '<g id="bb-plush-micro" fill="none" stroke-linecap="round">' +
+        furGroup('micro', fur.micro, toneStroke) +
       '</g>' +
       '<g id="bb-plush-shadow" fill="none" stroke-linecap="round">' +
         furGroup('shadow', fur.shadow, 'url(#plushRoot)') +
@@ -2166,12 +2247,13 @@ export function composeSvg(settings, options = {}) {
       '<g id="bb-plush-glint" fill="none" stroke-linecap="round">' +
         furGroup('glint', fur.glint, 'url(#plushGlint)') +
       '</g>' +
-      '<rect x="-330" y="-330" width="660" height="690" fill="url(#plushFelt)" opacity="0.9"/>' +
+      '<rect x="-330" y="-330" width="660" height="690" fill="url(#plushFelt)" opacity="0.95"/>' +
       shapePathTag('url(#plushBottom)') +
       shapePathTag('url(#plushTop)') +
-      '<path d="' + shapeD + '" fill="none" stroke="url(#plushRimWash)" stroke-width="30" opacity="0.28"/>' +
-      '<path d="' + shapeD + '" fill="none" stroke="url(#plushRimWash)" stroke-width="14" opacity="0.32"/>' +
-      '<rect x="-330" y="-330" width="660" height="690" fill="url(#plushGrain)" opacity="0.85"/>';
+      '<path d="' + shapeD + '" fill="none" stroke="url(#plushRimWash)" stroke-width="28" opacity="0.3"/>' +
+      '<path d="' + shapeD + '" fill="none" stroke="url(#plushRimWash)" stroke-width="12" opacity="0.32"/>' +
+      shapePathTag('url(#plushBounce)') +
+      '<rect x="-330" y="-330" width="660" height="690" fill="url(#plushGrain)" opacity="0.9"/>';
     front = '<g id="bb-plush-edge" fill="none" stroke-linecap="round">' +
       furGroup('edge', fur.front, 'url(#plushHalo)') +
       '</g>';
